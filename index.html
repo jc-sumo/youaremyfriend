@@ -713,11 +713,24 @@
         const RELATIONSHIP_ALIASES = {
             bff: 'bestfriend', bro: 'brother', sis: 'sister', cuz: 'cousin',
             mother: 'mom', father: 'dad', spouse: 'partner',
-            auntie: 'aunt', grandmother: 'grandma', grandfather: 'grandpa', neighbour: 'neighbor'
+            auntie: 'aunt', grandmother: 'grandma', grandfather: 'grandpa', neighbour: 'neighbor', neighbours: 'neighbors'
         };
         // These keep their own wording on screen ("You Are My Mum")
         for (const [flag, base, label] of [['mum', 'mom', 'Mum'], ['nana', 'grandma', 'Nana']]) {
             RELATIONSHIPS[flag] = { ...RELATIONSHIPS[base], label };
+        }
+
+        // Plural versions: ?coworkers -> "You Are My Coworkers". The trailer line's
+        // first verb changes to match ("Has a quick question" -> "Have a quick question").
+        const PLURAL_VERBS = { Stands: 'Stand', Is: 'Are', Was: 'Were', Has: 'Have', Knows: 'Know', Runs: 'Run', Thinks: 'Think' };
+        const PLURAL_LABELS = { boss: ['bosses', 'Bosses'], nemesis: ['nemeses', 'Nemeses'] };
+        for (const id of ['friend', 'bestfriend', 'brother', 'sister', 'sibling', 'cousin', 'mom', 'dad', 'parent',
+                          'son', 'daughter', 'aunt', 'uncle', 'niece', 'nephew', 'grandma', 'grandpa', 'inlaw',
+                          'neighbor', 'coworker', 'boss', 'nemesis']) {
+            const one = RELATIONSHIPS[id];
+            const [flag, label] = PLURAL_LABELS[id] || [id + 's', one.label + 's'];
+            const stands = one.stands.replace(/^\w+/, v => PLURAL_VERBS[v] || v).replace('his eyes', 'their eyes').replace('Still has', 'Still have');
+            RELATIONSHIPS[flag] = { ...one, label, stands, plural: true };
         }
 
         // Reads every relationship flag in the URL. Also accepts ?relation=anything
