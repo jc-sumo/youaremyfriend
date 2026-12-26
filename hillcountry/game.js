@@ -2,6 +2,7 @@
 // Started by door.js. The words live in story.js, and three.min.js is the 3D library.
 import * as T from './three.min.js';
 import { STORY } from './story.js';
+import { makeCreature } from './creatures.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -109,6 +110,9 @@ const BULB = (k, c = '#ffe9a8') => k.add('ball', c, 0, 0, 0, 0.7, 0.8, 0.7).add(
 const PEN = (k, c = '#1d3f73') => k.add('cyl', c, 0, 0.3, 0, 0.3, 3, 0.3).add('cyl', '#e0b13e', 0, 0.2, 0, 0.34, 0.16, 0.34)
     .add('cone', '#e0b13e', 0, -1.55, 0, 0.26, 0.75, 0.26, Math.PI).add('ball', c, 0, 1.8, 0, 0.3);
 const BALLOT = k => k.add('box', '#fbf4df', 0, 0, 0, 1, 0.03, 1.4).add('box', '#b8322a', -0.25, 0.02, 0.2, 0.2, 0.02, 0.2).add('box', '#333', 0.15, 0.02, 0.2, 0.4, 0.02, 0.05);
+
+const DISH = k => k.add('ball', '#e8e0d0', 0, 0, 0, 1.3, 0.6, 1).add('ball', '#c8443a', 0, 0.14, 0, 1.15, 0.4, 0.85).add('ball', '#c8443a', 0, 0.38, 0, 0.16).add('cyl', '#e8e0d0', -0.7, 0.05, 0, 0.3, 0.08, 0.3).add('cyl', '#e8e0d0', 0.7, 0.05, 0, 0.3, 0.08, 0.3);
+const BOTTLE = k => k.add('cyl', '#7a4a1c', 0, 0, 0, 0.5, 1, 0.5).add('cone', '#7a4a1c', 0, 0.68, 0, 0.5, 0.45, 0.5).add('cyl', '#7a4a1c', 0, 0.85, 0, 0.18, 0.5, 0.18).add('cyl', '#efe4c8', 0, 0, 0, 0.52, 0.5, 0.52).add('cyl', '#2a1c0c', 0, 1.12, 0, 0.2, 0.1, 0.2);
 
 function beagle() {
     const dog = new T.Group();
@@ -384,6 +388,7 @@ function buildFall(scene) {
 const S = 2.8;            // size of one maze square, in meters
 const WIDTH = 73, PITCH = 12;
 const STATIONS = STORY.titles.length;
+const ORDER = [0, 11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; // which look and centerpiece each chapter uses
 
 // Colors of each chapter: floor tiles, haze, sky overhead, light, and how much the walls sway
 const LOOK = [
@@ -397,7 +402,8 @@ const LOOK = [
     { floor: ['#f6f3e6', '#3fb3bd'], haze: '#a8e2e0', top: '#2f9bb0', light: 2.6, bend: 1.2 },
     { floor: ['#2b1214', '#170a0c'], haze: '#22080a', top: '#080203', light: 1.35, bend: 0.35 },
     { floor: ['#8c949c', '#5a626b'], haze: '#5d6872', top: '#23292f', light: 1.9, bend: 0.9 },
-    { floor: ['#9db565', '#7f9a4c'], haze: '#f6cf9f', top: '#7fa9c0', light: 2.5, bend: 0.3 }
+    { floor: ['#9db565', '#7f9a4c'], haze: '#f6cf9f', top: '#7fa9c0', light: 2.5, bend: 0.3 },
+    { floor: ['#cdbb9c', '#5a3148'], haze: '#5e3a50', top: '#140a16', light: 2.0, bend: 1.2 }
 ];
 
 function wallPaint(n) {
@@ -461,6 +467,12 @@ function wallPaint(n) {
         } else if (n === 9) { // no signal
             for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const v = 60 + rnd() * 150 | 0; fill(`rgb(${v},${v},${v + 8})`, x * 4, y * 4, 4, 4); }
             fill('rgba(20,24,30,0.5)', 0, 100, w, 26);
+        } else if (n === 11) { // Johnson City: heavy curtains, and the town's opinions in cross-stitch
+            for (let x = 0; x < w; x += 2) { const v = 0.5 + 0.5 * Math.sin(x / w * TAU * 6 + Math.sin(x / w * TAU * 2)); fill(`rgb(${50 + v * 66 | 0},${18 + v * 24 | 0},${44 + v * 40 | 0})`, x, 0, 2, h); }
+            fill('#c9a24a', 0, 236, w, 5); for (let x = 0; x < w; x += 8) fill('#c9a24a', x, 241, 3, 12);
+            fill('#7a5230', 62, 66, 132, 104); fill('#f3ead2', 72, 76, 112, 84);
+            g.strokeStyle = '#b8322a'; g.setLineDash([4, 3]); g.strokeRect(78, 82, 100, 72); g.setLineDash([]);
+            g.fillStyle = '#7a2230'; g.font = 'bold 19px Georgia, serif'; g.textAlign = 'center'; ['THOU', 'SHALT', 'NOT'].forEach((q, i) => g.fillText(q, 128, 104 + i * 21));
         } else { // hedge and bluebonnets
             fill('#4a6632'); leaves(700, ['#5a7a3a', '#6d8f45', '#46642f', '#7f9f50'], 9);
             for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h; for (let j = 0; j < 5; j++) { g.fillStyle = j ? '#4a5fc4' : '#f6f4ff'; g.beginPath(); g.arc(x, y + j * 4, 2 + j * 0.8, 0, TAU); g.fill(); } }
@@ -478,7 +490,7 @@ function planMaze() {
 
     for (let i = 0; i < STATIONS; i++) {
         const c0 = 18 * (i % 4), r0 = row(i) * PITCH + 1;
-        for (let c = 1; c <= 5; c++) for (let r = 2; r <= 6; r++) carve(flip(i, c0 + c), r0 + r, i);
+        for (let c = 1; c <= 5; c++) for (let r = 2; r <= 6; r++) carve(flip(i, c0 + c), r0 + r, ORDER[i]);
         rooms.push({ c: flip(i, c0 + 3), r: r0 + 4, dir: row(i) % 2 ? -1 : 1 });
     }
     for (let i = 0; i < STATIONS - 1; i++) {
@@ -504,15 +516,15 @@ function planMaze() {
             const ends = [...nodes.values()].filter(n => !n.kids && n !== goal && n.up).sort((a, b) => a.deep - b.deep);
             if (goal.deep < 9 || goal.deep > 17 || ends.length < people.length) continue;
             const spot = n => [flip(i, c0 + 7 + n.at[0] * 2), r0 + n.at[1] * 2];
-            const look = c => (Math.abs(c - flip(i, c0 + 7)) < 6 ? i : i + 1);
+            const look = c => (Math.abs(c - flip(i, c0 + 7)) < 6 ? ORDER[i] : ORDER[i + 1]);
             for (const n of nodes.values()) {
                 const [c, r] = spot(n);
                 carve(c, r, look(c));
                 if (n.up) { const [a, b] = spot(n.up); carve((a + c) / 2, (b + r) / 2, look(c)); }
             }
-            carve(flip(i, c0 + 6), r0 + from[1] * 2, i);
-            if (turn) for (let r = r0 + 9; r < r0 + PITCH + 2; r++) carve(flip(i, c0 + 15), r, i + 1);
-            else carve(flip(i, c0 + 18), r0 + to[1] * 2, i + 1);
+            carve(flip(i, c0 + 6), r0 + from[1] * 2, ORDER[i]);
+            if (turn) for (let r = r0 + 9; r < r0 + PITCH + 2; r++) carve(flip(i, c0 + 15), r, ORDER[i + 1]);
+            else carve(flip(i, c0 + 18), r0 + to[1] * 2, ORDER[i + 1]);
             // People wait in the dead ends, spread out along the way
             people.forEach((p, n) => {
                 const end = ends[Math.round((n + 0.5) / people.length * ends.length - 0.5)];
@@ -536,51 +548,6 @@ function planMaze() {
         return steps;
     };
     return { open, rooms, cast, free, stepsTo, key };
-}
-
-function cardPerson(p) {
-    const face = paint(320, 460, (g, w, h) => {
-        g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h);
-        g.strokeStyle = p.color; g.lineWidth = 10; g.strokeRect(14, 14, w - 28, h - 28);
-        g.lineWidth = 2; g.strokeRect(26, 26, w - 52, h - 52);
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = '130px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-        g.fillText(p.emblem, w / 2, 170);
-        g.fillStyle = p.color;
-        const words = p.name.split(' '), rows = [''];
-        g.font = 'bold 36px Georgia, serif';
-        for (const word of words) {
-            if (g.measureText(rows[rows.length - 1] + ' ' + word).width > 240) rows.push(word);
-            else rows[rows.length - 1] = (rows[rows.length - 1] + ' ' + word).trim();
-        }
-        rows.forEach((s, i) => g.fillText(s, w / 2, 292 + i * 40));
-        g.font = 'italic 23px Georgia, serif';
-        g.fillText(p.note, w / 2, 304 + rows.length * 40, 250);
-    });
-    const person = new T.Group();
-    const edge = sway(new T.MeshLambertMaterial({ color: p.color }));
-    const front = sway(new T.MeshLambertMaterial({ map: face, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: 0.35 }));
-    const body = new T.Mesh(GEO.box, [edge, edge, edge, edge, front, edge]);
-    body.scale.set(1.35, 1.94, 0.1);
-    body.position.y = 1.5;
-    person.add(body);
-    const k = new Kit(true), y = 2.8;
-    // Heads are painted to match the card, like chess pieces
-    const skin = new T.Color(p.color).lerp(new T.Color('#ffffff'), 0.32), hair = new T.Color(p.color).lerp(new T.Color('#000000'), 0.45);
-    k.add('cyl', '#2a2622', -0.3, 0.28, 0, 0.14, 0.56, 0.14).add('cyl', '#2a2622', 0.3, 0.28, 0, 0.14, 0.56, 0.14)
-        .add('ball', '#2a2622', -0.3, 0.05, 0.1, 0.24, 0.14, 0.42).add('ball', '#2a2622', 0.3, 0.05, 0.1, 0.24, 0.14, 0.42)
-        .add('cyl', p.color, -0.8, 1.75, 0.1, 0.12, 0.9, 0.12, 0.3, 0, -0.35).add('cyl', p.color, 0.8, 1.75, 0.1, 0.12, 0.9, 0.12, 0.3, 0, 0.35)
-        .add('ball', skin, 0, y, 0, 0.62, 0.7, 0.62);
-    for (const x of [-0.12, 0.12]) k.add('ball', '#fffdf5', x, y + 0.04, 0.27, 0.13, 0.16, 0.08).add('ball', '#1a1512', x, y + 0.03, 0.305, 0.06, 0.08, 0.04);
-    if (p.hat === 'stetson') { k.place(0, y + 0.3, 0, 0, 0.75); HAT(k); }
-    if (p.hat === 'fedora') { k.place(0, y + 0.28, 0, 0, 0.6); HAT(k, '#4a4640'); }
-    k.place();
-    if (p.hat === 'bun' || p.hat === 'hair' || p.hat === 'glasses') k.add('ball', hair, 0, y + 0.12, -0.07, 0.68, 0.62, 0.62);
-    if (p.hat === 'bun') k.add('ball', hair, 0, y + 0.42, -0.16, 0.32);
-    if (p.hat === 'glasses') k.add('ring', '#222', -0.13, y + 0.04, 0.32, 0.2).add('ring', '#222', 0.13, y + 0.04, 0.32, 0.2);
-    if (p.hat === 'ears') k.add('ball', '#a3612c', -0.36, y - 0.02, 0, 0.16, 0.6, 0.34).add('ball', '#a3612c', 0.36, y - 0.02, 0, 0.16, 0.6, 0.34).add('ball', '#2b211b', 0, y - 0.08, 0.34, 0.12);
-    k.build(person);
-    return person;
 }
 
 // One centerpiece per chapter. Each returns a function that moves it.
@@ -812,10 +779,53 @@ const ROOMS = [
         const bulb = new Kit(true, true).add('ball', '#fff3c0', 0, 0, 0, 0.5).build(g);
         bulb.position.set(dir * 4.7, 2.4, -2.6);
         return t => { light.material.color.setHSL(0.13, 1, 0.9 + Math.sin(t * 2) * 0.05); };
+    },
+    // 1913: the whole town leans in to look
+    (g, state) => {
+        const church = new T.Group();
+        const k = new Kit(true), white = '#e9e2d2';
+        k.add('box', white, 0, 1.6, 0, 2.5, 3.2, 2.5).add('roof', '#4a3a40', 0, 3.75, 0, 2.95, 1.35, 2.7).add('box', white, 0, 4.8, 0.3, 1.05, 2.3, 1.05).add('cone', '#4a3a40', 0, 7.2, 0.3, 1.5, 2.7, 1.5)
+            .add('box', '#c9a24a', 0, 8.95, 0.3, 0.1, 0.95, 0.1).add('box', '#c9a24a', 0, 9.1, 0.3, 0.55, 0.1, 0.1).add('box', '#0c070c', 0, 0.95, 1.26, 0.95, 1.9, 0.06).add('box', '#0c070c', 0, 4.9, 0.84, 0.5, 0.9, 0.06);
+        for (const x of [-0.85, 0.85]) k.add('box', '#0c070c', x, 1.9, 1.26, 0.4, 1, 0.05);
+        k.build(church);
+        g.add(church);
+        // Eyes in every window
+        const eyes = [[-0.85, 2, 1.32], [0.85, 2, 1.32], [0, 1.45, 1.34], [0, 0.85, 1.34], [0, 5, 0.92]].map(([x, y, z], i) => { const e = new Kit(true, true); for (const s of [-0.1, 0.1]) e.add('ball', '#ffe9a8', x + s, 0, z, 0.13, 0.15, 0.06).add('ball', '#1a1012', x + s, 0, z + 0.03, 0.06, 0.08, 0.04); const m = e.build(church); m.position.y = y; return { m, i }; });
+        // One very large finger
+        const hand = new T.Group();
+        new Kit(true).add('ball', '#cdb7a6', 0, 0, 0, 1.3, 1.1, 0.9).add('cyl', '#cdb7a6', -0.3, 1, 0, 0.36, 1.5, 0.36).add('ball', '#cdb7a6', -0.3, 1.75, 0, 0.36).add('ball', '#bfa694', 0.05, 0.38, 0.25, 0.4, 0.5, 0.45).add('ball', '#bfa694', 0.35, 0.3, 0.25, 0.4, 0.5, 0.45).add('ball', '#bfa694', -0.1, 0.05, 0.45, 0.8, 0.32, 0.32)
+            .add('cyl', '#1f1b26', 0, -1.1, 0, 1.15, 1.3, 1).add('cyl', '#efe8d8', 0, -0.5, 0, 1.2, 0.25, 1.05).build(hand);
+        g.add(hand);
+        // The congregation, on the fence
+        const crows = [];
+        const fence = new Kit(true);
+        for (let i = 0; i < 16; i++) {
+            const a = (i + 0.5) / 16 * TAU, x = Math.cos(a) * 6.2, z = Math.sin(a) * 6.2;
+            if (Math.abs(z) < 3.4) continue; // leave the ways in and out clear
+            fence.add('box', white, x, 0.7, z, 0.16, 1.4, 0.16).add('box', white, x, 0.9, z, 0.09, 0.12, 2.4, 0, -a, 0);
+            const crow = new T.Group();
+            const c = new Kit(true).add('ball', '#17141c', 0, 0.35, 0, 0.5, 0.72, 0.6).add('ball', '#1f1b26', 0, 0.82, 0.08, 0.4).add('cone', '#4a4036', 0, 0.8, 0.4, 0.12, 0.36, 0.1, Math.PI / 2).add('cone', '#17141c', 0, 0.12, -0.32, 0.3, 0.7, 0.12, 2.3);
+            for (const s of [-0.12, 0.12]) c.add('ball', '#ffe9a8', s, 0.88, 0.22, 0.1).add('ball', '#8e2430', s, 0.88, 0.26, 0.05);
+            if (i % 2) c.add('ball', '#c9bfae', 0, 0.9, -0.02, 0.5, 0.46, 0.4); else c.add('cyl', '#0c0a10', 0, 1.02, 0.05, 0.5, 0.04, 0.5).add('cyl', '#0c0a10', 0, 1.16, 0.05, 0.3, 0.26, 0.3);
+            c.build(crow);
+            crow.position.set(x, 1.4, z);
+            g.add(crow);
+            crows.push(crow);
+        }
+        fence.build(g);
+        return t => {
+            const dx = state.px - g.position.x, dz = state.pz - g.position.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz);
+            church.rotation.order = 'YXZ';
+            church.rotation.set(0.05 + 0.26 * (1 - smooth(3, 9, d)), a, Math.sin(t * 0.6) * 0.03);
+            hand.position.set(Math.sin(a + 0.75) * 2.7, 4.7 + Math.sin(t * 0.8) * 0.2, Math.cos(a + 0.75) * 2.7);
+            hand.rotation.set(0.25, a, Math.sin(t * 5.2) * 0.32 * (Math.sin(t * 0.9) > -0.2 ? 1 : 0.1));
+            for (const { m, i } of eyes) m.scale.y = Math.sin(t * 0.8 + i * 2.1) > 0.93 ? 0.08 : 1;
+            for (const c of crows) c.rotation.y = Math.atan2(state.px - g.position.x - c.position.x, state.pz - g.position.z - c.position.z) + (t % 6 > 5 ? Math.sin(t * 12) * 0.35 : 0);
+        };
     }
 ];
 
-function buildMaze(scene) {
+function buildMaze(scene, base) {
     const plan = planMaze(), rnd = seeded(36);
     const world = (c, r) => [c * S, r * S];
     scene.background = new T.Color();
@@ -868,7 +878,7 @@ function buildMaze(scene) {
 
     // Things adrift overhead, chosen to suit the chapter
     const drift = [];
-    const suits = [[HAT, CUP], [CUP, PEN], [BULB, HAT], [BALLOT, CUP], [PHONE, HAT], [], [PEN, BALLOT], [HAT, CUP], [], [PHONE, BULB], [HAT, BULB]];
+    const suits = [[HAT, CUP], [CUP, PEN], [BULB, HAT], [BALLOT, CUP], [PHONE, HAT], [], [PEN, BALLOT], [HAT, CUP], [], [PHONE, BULB], [HAT, BULB], [DISH, BOTTLE]];
     const cells = [...plan.open].filter(([, look]) => suits[look].length);
     for (let i = 0; i < 70; i++) {
         const [k, look] = cells[rnd() * cells.length | 0], [c, r] = k.split(',').map(Number), [x, z] = world(c, r);
@@ -885,10 +895,10 @@ function buildMaze(scene) {
         const group = new T.Group(), [x, z] = world(room.c, room.r);
         group.position.set(x, 0, z);
         scene.add(group);
-        return { ...room, x, z, group, move: ROOMS[i](group, state, room.dir), met: false, id: 's' + i, title: STORY.titles[i], look: i };
+        return { ...room, x, z, group, move: ROOMS[ORDER[i]](group, state, room.dir), met: false, id: 's' + ORDER[i], title: STORY.titles[i], look: ORDER[i] };
     });
     const cast = plan.cast.map(p => {
-        const [x, z] = world(p.c, p.r), person = cardPerson(p);
+        const [x, z] = world(p.c, p.r), person = makeCreature(p, { Kit, GEO, sway, paint, beagle, HAT, base });
         person.position.set(x - p.fx * 0.75, 0, z - p.fz * 0.75);
         person.rotation.y = Math.atan2(p.fx, p.fz);
         scene.add(person);
@@ -899,18 +909,28 @@ function buildMaze(scene) {
     });
     const dog = beagle();
     scene.add(dog);
+    // A tall figure who stands at the far end of a passage, and then doesn't
+    const shade = new T.Group();
+    const sk = new Kit(true), dim = '#0d1512';
+    sk.add('cyl', dim, -0.17, 0.55, 0, 0.26, 1.1, 0.26).add('cyl', dim, 0.17, 0.55, 0, 0.26, 1.1, 0.26).add('box', dim, 0, 1.6, 0, 0.8, 1.1, 0.4).add('cyl', dim, -0.47, 1.5, 0, 0.18, 1.1, 0.18).add('cyl', dim, 0.47, 1.5, 0, 0.18, 1.1, 0.18)
+        .add('ball', dim, 0, 2.4, 0, 0.46, 0.6, 0.46).add('ball', dim, -0.25, 2.38, 0, 0.08, 0.26, 0.18).add('ball', dim, 0.25, 2.38, 0, 0.08, 0.26, 0.18);
+    sk.place(0, 2.62, 0, 0, 0.55); HAT(sk, dim);
+    sk.build(shade);
+    new Kit(true, true).add('ball', '#c8ffe4', -0.09, 2.44, 0.2, 0.06).add('ball', '#c8ffe4', 0.09, 2.44, 0.2, 0.06).build(shade);
+    shade.visible = false;
+    scene.add(shade);
 
     // The order the beagle visits everyone in
     const tour = [];
     rooms.forEach((room, i) => { tour.push(room); tour.push(...cast.filter(p => p.leg === i)); });
     for (const stop of tour) stop.steps = plan.stepsTo(stop.person ? stop.c : stop.c - stop.dir, stop.r);
 
-    return { plan, world, rooms, cast, tour, dog, drift, dome, hemi, sun, state, cellOf: (x, z) => [Math.round(x / S), Math.round(z / S)] };
+    return { plan, world, rooms, cast, tour, dog, shade, drift, dome, hemi, sun, state, cellOf: (x, z) => [Math.round(x / S), Math.round(z / S)] };
 }
 
 // ===== Sound: a river, then a music box that is slightly wrong =====
-function buildSound(ctx) {
-    if (!ctx) return { step() {}, river() {}, mute() {}, chime() {} };
+function buildSound(ctx, base) {
+    if (!ctx) return { step() {}, river() {}, mute() {}, chime() {}, whisper() {} };
     const out = ctx.createGain();
     out.connect(ctx.destination);
     const noise = ctx.createBufferSource(), buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = buffer.getChannelData(0);
@@ -934,7 +954,16 @@ function buildSound(ctx) {
     };
     const scale = [0, 3, 5, 7, 10, 12, 15, 17], roots = [0, -4, -2, 3];
     let next = 0, beat = 0, at = 3;
+    // The neighbors, whispering backward
+    const hush = ctx.createGain();
+    hush.gain.value = 0;
+    hush.connect(out);
+    fetch(base + 'voice/whispers.mp3').then(r => r.arrayBuffer()).then(d => new Promise((yes, no) => ctx.decodeAudioData(d, yes, no))).then(d => {
+        const s = ctx.createBufferSource();
+        s.buffer = d; s.loop = true; s.connect(hush); s.start();
+    }).catch(() => {});
     return {
+        whisper: on => hush.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 1.2),
         river: v => river.gain.setTargetAtTime(v, ctx.currentTime, 0.8),
         mute: m => out.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05),
         chime: () => [0, 7, 12, 19].forEach((n, i) => note(523 * Math.pow(2, n / 12), ctx.currentTime + i * 0.09, 0.12, 1.2, 'sine')),
@@ -1002,7 +1031,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
     const $ = s => root.querySelector(s);
     const camera = new T.PerspectiveCamera(68, 1, 0.08, 600);
     camera.rotation.order = 'YXZ';
-    const sound = buildSound(audio);
+    const sound = buildSound(audio, base);
 
     const vistaScene = new T.Scene();
     const vista = buildVista(vistaScene);
@@ -1032,7 +1061,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
         if (big) {
             $('.hc-title b').textContent = big;
             $('.hc-title span').textContent = small;
-            $('.hc-title').classList.toggle('who', id[0] !== 's' || id === 'samjr');
+            $('.hc-title').classList.toggle('who', !/^s\d/.test(id));
             $('.hc-title').classList.add('on');
             titleTimer = 5;
         }
@@ -1179,7 +1208,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
     };
     const turnTo = (yaw, dt, rate) => { me.yaw += Math.atan2(Math.sin(yaw - me.yaw), Math.cos(yaw - me.yaw)) * Math.min(1, dt * rate); };
 
-    let dogRun = 0, current = null;
+    let dogRun = 0, current = null, shadeIn = 20;
     function mazeStep(dt) {
         const { plan, tour, dog, state } = maze;
         // Whoever comes after the last one you met is next
@@ -1212,7 +1241,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
                     if (!settled) [tx, tz] = [cx, cz];
                     if (look.id === null) turnTo(Math.atan2(me.x - lerp(tx, bx, 0.6), me.z - lerp(tz, bz, 0.6)), dt, 3.2);
                 } else { // everyone has been met: around the oak and out
-                    const room = maze.rooms[10], w = plan.key(c, r), way = room.exit ||= plan.stepsTo(room.c + 2 * room.dir, room.r);
+                    const room = maze.rooms[STATIONS - 1], w = plan.key(c, r), way = room.exit ||= plan.stepsTo(room.c + 2 * room.dir, room.r);
                     [tx, tz] = way.get(w) === 0 ? [room.x + room.dir * 6.6, room.z] : maze.world(...downhill(way, c, r));
                     if (look.id === null) turnTo(Math.atan2(me.x - tx, me.z - tz), dt, 3);
                 }
@@ -1245,7 +1274,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
             if (!room.met && Math.max(Math.abs(room.x - me.x), Math.abs(room.z - me.z)) < 2.35 * S) { current = room; meet(room); }
         }
         if (state.lightIn > 0 && (state.lightIn -= dt) <= 0) state.lit = true;
-        const exit = maze.rooms[10];
+        const exit = maze.rooms[STATIONS - 1];
         if (exit.met && Math.hypot(exit.x + exit.dir * 6.6 - me.x, exit.z - me.z) < 1.7) return end();
 
         // The beagle runs ahead, then waits for you
@@ -1276,10 +1305,28 @@ export function start({ root, voice, audio, base, raf, wake }) {
             p.beam.visible = near && !p.met;
             if (!near) continue;
             p.bow = Math.max(0, p.bow - dt * 0.7);
+            p.person.animate(clock);
             p.person.position.y = Math.abs(Math.sin(clock * 1.6 + p.c)) * 0.08;
             p.person.rotation.z = Math.sin(clock * 1.1 + p.r) * 0.03;
             p.person.rotation.order = 'YXZ';
             p.person.rotation.x = Math.sin(p.bow * Math.PI) * 0.4;
+        }
+        // Every so often, someone is already standing up ahead
+        shadeIn -= dt;
+        const shade = maze.shade;
+        if (shade.visible) {
+            shade.rotation.y = Math.atan2(me.x - shade.position.x, me.z - shade.position.z);
+            if (shadeIn < 0 || Math.hypot(me.x - shade.position.x, me.z - shade.position.z) < 5) { shade.visible = false; shadeIn = 25 + Math.random() * 20; }
+        } else if (shadeIn < 0 && !talking) {
+            // Look down the passage you are facing for a far, open square
+            const ax = Math.round(-Math.sin(me.yaw)), az = Math.round(-Math.cos(me.yaw));
+            let far = 0;
+            if (Math.abs(ax) + Math.abs(az) === 1) while (far < 7 && plan.free(c + ax * (far + 1), r + az * (far + 1))) far++;
+            if (far >= 3 && ![LOOK[5], LOOK[8]].includes(LOOK[plan.open.get(plan.key(c, r))])) {
+                [shade.position.x, shade.position.z] = maze.world(c + ax * far, r + az * far);
+                shade.visible = true;
+                shadeIn = 1.1;
+            }
         }
         for (const d of maze.drift) {
             d.thing.visible = Math.hypot(d.thing.position.x - me.x, d.thing.position.z - me.z) < 38;
@@ -1297,7 +1344,10 @@ export function start({ root, voice, audio, base, raf, wake }) {
         maze.dome.position.set(me.x, 0, me.z);
         maze.hemi.intensity = lerp(maze.hemi.intensity, mood.light + (mood === LOOK[2] ? state.power * 1.1 : 0), ease);
         SWAY.uBend.value = lerp(SWAY.uBend.value, calm ? 0 : mood.bend, ease);
-        sound.step(true, mood === LOOK[5] || mood === LOOK[8]);
+        sound.step(true, mood === LOOK[5] || mood === LOOK[8] || mood === LOOK[11]);
+        sound.whisper(mood === LOOK[11]);
+        // The lamps in Johnson City dip now and then, as if someone is thinking about you
+        if (mood === LOOK[11] && !calm) maze.hemi.intensity *= 1 - 0.35 * Math.max(0, Math.sin(clock * 5) * Math.sin(clock * 0.9)) * dt * 20;
         camera.position.set(me.x, 1.65 + Math.sin(me.bob * 2) * 0.035, me.z);
         camera.rotation.set(me.pitch, me.yaw, 0);
     }
@@ -1322,14 +1372,14 @@ export function start({ root, voice, audio, base, raf, wake }) {
             camera.rotation.set(me.pitch - 0.1 - smooth(0.7, 2, go) * 0.8, me.yaw - 0.12, 0);
             if (ready && phase === 'river' && since > 5) $('.hc-go').hidden = false;
             // Build the maze quietly while the river is on screen
-            if (ready && !maze && since > 1.5 && phase === 'river') { mazeScene = new T.Scene(); maze = buildMaze(mazeScene); }
+            if (ready && !maze && since > 1.5 && phase === 'river') { mazeScene = new T.Scene(); maze = buildMaze(mazeScene, base); }
             if (phase === 'step' && since > 2.1) beginFall();
         } else if (phase === 'fall') {
             fall.step(clock, dt);
             camera.position.set(Math.sin(clock * 0.7) * 0.8, 0, Math.cos(clock * 0.6) * 0.8);
             camera.rotation.set(-Math.PI / 2 + Math.sin(clock * 0.5) * 0.12, 0, calm ? 0 : clock * 0.25);
             if (since > 5.2) fadeTo = 1;
-            if (since > 6.2 && fade >= 1) { if (!maze) { mazeScene = new T.Scene(); maze = buildMaze(mazeScene); } beginMaze(); }
+            if (since > 6.2 && fade >= 1) { if (!maze) { mazeScene = new T.Scene(); maze = buildMaze(mazeScene, base); } beginMaze(); }
         } else if (phase === 'maze') mazeStep(dt);
     }
     function draw() {
