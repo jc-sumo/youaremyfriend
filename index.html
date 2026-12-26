@@ -217,7 +217,7 @@
             }
             to {
                 opacity: 1;
-                transform: scale(0.8) translateY(-26vh);
+                transform: scale(0.8) translateY(var(--name-lift, -26vh));
             }
         }
 
@@ -419,6 +419,146 @@
             transform-origin: center top;
         }
 
+        /* ===== Boxing Day: Lord Crumbleigh and his leftovers ===== */
+        body.boxing-day {
+            --name-lift: -18vh; /* leaves headroom for the balcony */
+            background: radial-gradient(ellipse at 50% 35%, #4a1522 0%, #2a0b14 55%, #14050a 100%);
+        }
+
+        /* Swap the stars for drawing-room wallpaper */
+        body.boxing-day .stars {
+            animation: none;
+            opacity: 0.1;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='120'%3E%3Cg fill='none' stroke='%23e8c878' stroke-width='2'%3E%3Cpath d='M40 8C62 30 62 46 40 60C18 46 18 30 40 8Z'/%3E%3Cpath d='M40 22C50 34 50 42 40 50C30 42 30 34 40 22Z'/%3E%3Cpath d='M0 68C22 90 22 106 0 120M80 68C58 90 58 106 80 120'/%3E%3C/g%3E%3C/svg%3E");
+            background-size: 80px 120px;
+        }
+
+        body.boxing-day #birthdayText { color: #f3dfae !important; }
+
+        /* Brighter name: a text-shadow would show through the see-through gradient letters */
+        body.boxing-day .name-text {
+            background-image: linear-gradient(45deg, #ffb36b, #ffd700, #fff0b8);
+            text-shadow: none;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+        }
+
+        .footnote-text {
+            font-size: clamp(0.8rem, 1.5vw, 1.15rem);
+            font-style: italic;
+            color: #e6d3c4;
+            max-width: min(88vw, 640px);
+            line-height: 1.35;
+        }
+
+        .lord {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: clamp(120px, 34vw, 210px);
+            z-index: 45;
+            pointer-events: none;
+            transform: translateY(-110%);
+            transition: transform 1.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+        }
+        .lord.present { transform: translateY(0); }
+        .lord svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .lord-arm { transform-origin: 104px 146px; }
+        .lord-arm.toss { animation: lordToss 0.6s ease-out; }
+        @keyframes lordToss {
+            0%   { transform: rotate(0deg); }
+            35%  { transform: rotate(-38deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .lord-speech {
+            position: fixed;
+            top: 14px;
+            left: calc(clamp(120px, 34vw, 210px) + 14px);
+            max-width: min(340px, calc(100vw - clamp(120px, 34vw, 210px) - 28px));
+            z-index: 46;
+            padding: 10px 14px;
+            background: #fbf3e2;
+            color: #2a0b14;
+            border-radius: 4px 14px 14px 14px;
+            font-family: 'Cinzel', serif;
+            font-size: clamp(0.85rem, 1.6vw, 1.05rem);
+            line-height: 1.35;
+            text-align: left;
+            overflow-wrap: anywhere;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+        .lord-speech.speaking { opacity: 1; }
+
+        .leftover {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 38;
+            width: 64px;
+            margin-left: -32px;
+            text-align: center;
+            pointer-events: none;
+            will-change: transform;
+        }
+        .leftover-emoji { display: block; font-size: 40px; line-height: 44px; }
+        .leftover-tag {
+            display: inline-block;
+            margin-top: -6px;
+            padding: 1px 5px;
+            background: #f3dfae;
+            color: #2a0b14;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.25;
+            border-radius: 2px;
+        }
+
+        .grovel-panel {
+            position: fixed;
+            left: 50%;
+            bottom: 142px;
+            transform: translateX(-50%);
+            z-index: 47;
+            width: min(300px, 84vw);
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        .grovel-panel.present { opacity: 1; }
+        .grovel-button {
+            min-height: 44px;
+            padding: 10px 26px;
+            border: 2px solid #e8c878;
+            border-radius: 3px;
+            background: #14050a;
+            color: #f3dfae;
+            font-family: 'Cinzel', serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .grovel-button:hover { background: #3a1019; }
+        .grovel-button:active { transform: translateY(3px); }
+        .grovel-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+        .gratitude-track {
+            height: 8px;
+            margin-top: 10px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid #e8c878;
+        }
+        .gratitude-fill { height: 100%; width: 0; background: #e8c878; transition: width 0.4s ease; }
+        .gratitude-label { margin-top: 5px; font-size: 0.8rem; color: #f3dfae; }
+
+        /* Phones held sideways: tuck the panel into the corner */
+        @media (max-height: 500px) {
+            .lord { width: 110px; }
+            .lord-speech { left: 124px; max-width: 34vw; }
+            .grovel-panel { left: auto; right: 12px; bottom: 12px; transform: none; width: 190px; padding: 8px; background: #14050a; }
+        }
+
         /* Responsive design */
         @media (max-width: 768px) {
             .start-button {
@@ -433,10 +573,10 @@
     
     <div class="container">
         <div class="start-screen" id="startScreen">
-            <h1 style="font-family: 'Cinzel', serif; font-size: 3rem; margin-bottom: 2rem; background: linear-gradient(45deg, #ffd700, #ffed4a); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            <h1 id="startTitle" style="font-family: 'Cinzel', serif; font-size: 3rem; margin-bottom: 2rem; background: linear-gradient(45deg, #ffd700, #ffed4a); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
                 You Are My Friend
             </h1>
-            <p style="font-size: 1.2rem; margin-bottom: 2rem; opacity: 0.8;">
+            <p id="startTagline" style="font-size: 1.2rem; margin-bottom: 2rem; opacity: 0.8;">
                 A tribute to the classic Flash experience
             </p>
             <button class="start-button" id="startButton">Begin Experience</button>
@@ -456,6 +596,7 @@
             <div class="text-element name-text" id="nameText">DAVID</div>
             <div class="text-element final-text" id="text5">You Are My Friend</div>
             <div class="text-element final-text" id="birthdayText" style="margin-top: 80px; font-size: clamp(1.2rem, 3vw, 3rem); color: #ff6b6b;">Happy Birthday!</div>
+            <div class="text-element footnote-text" id="footnoteText"></div>
         </div>
 
         <canvas id="fireworksCanvas" class="fireworks-canvas"></canvas>
@@ -491,10 +632,124 @@
             return new URLSearchParams(window.location.search).has('primeday');
         }
 
-        function getGreetingText(showBirthday, showPrimeDay) {
-            if (showBirthday && showPrimeDay) return 'Happy Prime/Birthday!';
-            if (showPrimeDay) return 'Happy Prime Day!';
-            return 'Happy Birthday!';
+        // ===== Who is this person to you? =====
+        // Each key is a URL flag: ?name=Sam&cousin -> "You Are My Cousin".
+        // Flags stack: ?cousin&boss -> "You Are My Cousin & Boss".
+        // To add one, copy a line and change the words:
+        //   label    -> "You Are My ___"
+        //   world    -> second line of the trailer
+        //   stands   -> fourth line of the trailer
+        //   footnote -> the fine print, only shown on Boxing Day
+        const RELATIONSHIPS = {
+            friend:      { label: 'Friend',      world: 'Where friendship matters...',          stands: 'Stands above the rest...',             footnote: 'Offer valid today only. Not redeemable at the house.' },
+            bestfriend:  { label: 'Best Friend', world: 'Where friendship matters most...',     stands: 'Knows far too much...',                footnote: 'Best of those available at the gate.' },
+            brother:     { label: 'Brother',     world: 'Where brotherhood is forever...',      stands: 'Always called shotgun...',             footnote: 'I got the estate. You got the sock.' },
+            sister:      { label: 'Sister',      world: 'Where sisterhood is forever...',       stands: 'Was right the whole time...',          footnote: 'Your portrait has been moved to the stables.' },
+            sibling:     { label: 'Sibling',     world: 'Where blood runs thick...',            stands: 'Did not break that lamp...',           footnote: 'Father says hello. He did not say it to you.' },
+            cousin:      { label: 'Cousin',      world: 'Where family trees have branches...',  stands: 'Ruled the kids\' table...',            footnote: 'Twice removed. We are working on a third.' },
+            mom:         { label: 'Mom',         world: 'Where love comes with leftovers...',   stands: 'Said to bring a jacket...',            footnote: 'Visiting hours are by the tradesmen\'s entrance.' },
+            dad:         { label: 'Dad',         world: 'Where the thermostat is sacred...',    stands: 'Is not asleep, just resting his eyes...', footnote: 'The inheritance went rather well, thank you.' },
+            parent:      { label: 'Parent',      world: 'Where someone waited up...',           stands: 'Never once complained. Much...',       footnote: 'Do use the side door.' },
+            son:         { label: 'Son',         world: 'Where legacies are born...',           stands: 'Left every light on...',               footnote: 'Pending the results of the reading of the will.' },
+            daughter:    { label: 'Daughter',    world: 'Where legends are raised...',          stands: 'Runs this entire house...',            footnote: 'Pending the results of the reading of the will.' },
+            wife:        { label: 'Wife',        world: 'Where love conquers all...',           stands: 'Said yes. On purpose...',              footnote: 'My solicitor asks that you initial here.' },
+            husband:     { label: 'Husband',     world: 'Where love conquers all...',           stands: 'Knows a shortcut...',                  footnote: 'My solicitor asks that you initial here.' },
+            partner:     { label: 'Partner',     world: 'Where two become one...',              stands: 'Stole all the blankets...',            footnote: 'Silent partner. Do keep it that way.' },
+            aunt:        { label: 'Aunt',        world: 'Where the good snacks live...',        stands: 'Brought the good gossip...',           footnote: 'We have told the guests you are the governess.' },
+            uncle:       { label: 'Uncle',       world: 'Where every story gets taller...',     stands: 'Has a guy for that...',                footnote: 'We have told the guests you are the gardener.' },
+            niece:       { label: 'Niece',       world: 'Where mischief is hereditary...',      stands: 'Is clearly the favorite...',           footnote: 'I shall learn your name next year.' },
+            nephew:      { label: 'Nephew',      world: 'Where mischief is hereditary...',      stands: 'Is clearly the favorite...',           footnote: 'I shall learn your name next year.' },
+            grandma:     { label: 'Grandma',     world: 'Where nobody leaves hungry...',        stands: 'Thinks you look thin...',              footnote: 'The silver has been counted. Twice.' },
+            grandpa:     { label: 'Grandpa',     world: 'Where everything was uphill...',       stands: 'Walked there both ways...',            footnote: 'The silver has been counted. Twice.' },
+            inlaw:       { label: 'In-Law',      world: 'Where vows have side effects...',      stands: 'Came with the marriage...',            footnote: 'In law only.' },
+            neighbor:    { label: 'Neighbor',    world: 'Where fences make good friends...',    stands: 'Still has my ladder...',               footnote: 'The hedge will be going higher.' },
+            coworker:    { label: 'Coworker',    world: 'Where this could be an email...',      stands: 'Forgot to unmute...',                  footnote: 'In lieu of a bonus.' },
+            boss:        { label: 'Boss',        world: 'Where deadlines loom...',              stands: 'Has a quick question...',              footnote: 'How the tables have turned.' },
+            nemesis:     { label: 'Nemesis',     world: 'Where grudges never die...',           stands: 'Knows what they did...',               footnote: 'I had the leftovers seasoned especially.' }
+        };
+
+        // Other spellings that point at the same entry
+        const RELATIONSHIP_ALIASES = {
+            bff: 'bestfriend', bro: 'brother', sis: 'sister', cuz: 'cousin',
+            mother: 'mom', father: 'dad', spouse: 'partner',
+            auntie: 'aunt', grandmother: 'grandma', grandfather: 'grandpa', neighbour: 'neighbor'
+        };
+        // These keep their own wording on screen ("You Are My Mum")
+        for (const [flag, base, label] of [['mum', 'mom', 'Mum'], ['nana', 'grandma', 'Nana']]) {
+            RELATIONSHIPS[flag] = { ...RELATIONSHIPS[base], label };
+        }
+
+        // Reads every relationship flag in the URL. Also accepts ?relation=anything
+        // for whatever isn't in the list (?relation=dentist).
+        function getRelationship() {
+            const found = [];
+            const add = r => { if (!found.some(f => f.label === r.label)) found.push(r); };
+            for (const [key, value] of new URLSearchParams(window.location.search)) {
+                const flag = key.toLowerCase();
+                const id = Object.hasOwn(RELATIONSHIP_ALIASES, flag) ? RELATIONSHIP_ALIASES[flag] : flag;
+                if (Object.hasOwn(RELATIONSHIPS, id)) {
+                    add(RELATIONSHIPS[id]);
+                } else if (flag === 'relation' && value.trim()) {
+                    const label = value.trim().slice(0, 30).replace(/(^|\s)\S/g, c => c.toUpperCase());
+                    add({ ...RELATIONSHIPS.friend, label, world: 'Where it takes all kinds...' });
+                }
+            }
+            if (found.length === 0) return RELATIONSHIPS.friend;
+            // Stacked: join the labels, and take the trailer lines from different people
+            return {
+                label: found.map(r => r.label).join(' & '),
+                world: found[0].world,
+                stands: found[found.length - 1].stands,
+                footnote: found[0].footnote
+            };
+        }
+
+        function shouldShowBoxingDay() {
+            return new URLSearchParams(window.location.search).has('boxingday');
+        }
+
+        // Joins whichever holidays are on: "Happy Prime/Boxing/Birthday!"
+        function getGreetingText(showBirthday, showPrimeDay, showBoxingDay) {
+            const days = [];
+            if (showPrimeDay) days.push('Prime');
+            if (showBoxingDay) days.push('Boxing');
+            if (showBirthday) return `Happy ${[...days, 'Birthday'].join('/')}!`;
+            return `Happy ${days.join('/')} Day!`;
+        }
+
+        // Fills in the start screen and trailer lines for this URL
+        function applyWording() {
+            const rel = getRelationship();
+            const boxing = shouldShowBoxingDay();
+            const set = (id, text) => { document.getElementById(id).textContent = text; };
+
+            const headline = `You Are My ${rel.label}`;
+            document.title = `${headline} - Movie Trailer Experience`;
+            set('startTitle', headline);
+            set('text2', rel.world);
+            set('text4', rel.stands);
+            set('text5', headline);
+
+            if (boxing) {
+                document.body.classList.add('boxing-day');
+                set('startTagline', 'A small something from your betters. Wipe your feet.');
+                set('startButton', 'Accept Charity');
+                set('text1', 'In a very large house...');
+                set('text2', 'With far too much goose...');
+                set('text3', `One poor ${rel.label.toLowerCase()}`);
+                set('text4', 'Was allowed up to the gate...');
+                set('text5', headline + '*');
+                set('footnoteText', '* ' + rel.footnote);
+            }
+        }
+
+        // Places a line directly under others, however tall they wrapped.
+        // (Every line starts centered on screen, so the top margin does the work.)
+        function stackBelow(id, aboveIds) {
+            const el = document.getElementById(id);
+            const heights = aboveIds.map(a => document.getElementById(a).offsetHeight);
+            const above = heights[0] / 2 + heights.slice(1).reduce((sum, h) => sum + h + 10, 0);
+            el.style.marginTop = 2 * (above + 10) + el.offsetHeight + 'px';
         }
 
         function startAnimation() {
@@ -525,9 +780,11 @@
 
             const showBirthday = shouldShowBirthday();
             const showPrimeDay = shouldShowPrimeDay();
-            const showGreeting = showBirthday || showPrimeDay;
+            const showBoxingDay = shouldShowBoxingDay();
+            const showGreeting = showBirthday || showPrimeDay || showBoxingDay;
 
-            document.getElementById('birthdayText').textContent = getGreetingText(showBirthday, showPrimeDay);
+            const greeting = getGreetingText(showBirthday, showPrimeDay, showBoxingDay);
+            document.getElementById('birthdayText').textContent = greeting;
 
             const sequence = [
                 { element: 'text1', showDelay: 500, hideDelay: 2200, animation: 'slideInLeft' },
@@ -540,6 +797,11 @@
 
             if (showGreeting) {
                 sequence.push({ element: 'birthdayText', showDelay: 13000, hideDelay: null, animation: 'zoomIn' });
+                setTimeout(() => stackBelow('birthdayText', ['text5']), 12900);
+            }
+            if (showBoxingDay) {
+                sequence.push({ element: 'footnoteText', showDelay: 14500, hideDelay: null, animation: 'zoomIn' });
+                setTimeout(() => stackBelow('footnoteText', ['text5', 'birthdayText']), 14400);
             }
 
             sequence.forEach(({ element, showDelay, hideDelay, animation }) => {
@@ -604,13 +866,18 @@
             if (showBirthday) {
                 setTimeout(() => {
                     createCakes(8);
-                    startMatrixRain(7000, showPrimeDay ? 'HAPPY PRIME/BIRTHDAY ' : 'HAPPY BIRTHDAY ');
+                    startMatrixRain(7000, greeting.replace('!', ' ').toUpperCase());
                 }, 13500);
             }
 
             // Prime Day extra: jeff.png bounces around like a DVD screensaver
             if (showPrimeDay) {
                 setTimeout(() => startJeff(), 13500);
+            }
+
+            // Boxing Day extra: his lordship appears and distributes leftovers
+            if (showBoxingDay) {
+                setTimeout(() => startBoxingDay(userName, getRelationship().label), 13200);
             }
         }
 
@@ -690,7 +957,7 @@
         const JEFF_MAX = 150;          // hard ceiling so slow devices never choke
         const JEFF_RADIUS = 0.45;      // collision radius as a fraction of Jeff's width
         const JEFF_MIN_SPEED = 80;     // px/s: collisions never leave a Jeff stuck almost still
-        const JEFF_TEXT_IDS = ['nameText', 'text5', 'birthdayText']; // text Jeffs bounce off
+        const JEFF_TEXT_IDS = ['nameText', 'text5', 'birthdayText', 'footnoteText', 'lordBalcony', 'lordSpeech', 'grovelPanel']; // things Jeffs bounce off
 
         function startJeff() {
             const probe = new Image();
@@ -987,12 +1254,250 @@
             requestAnimationFrame(frame);
         }
 
+        // ===== Boxing Day: Lord Crumbleigh gives to the poor =====
+        const LEFTOVERS = [
+            ['🍗', 'Goose (bone)'], ['🧦', 'One sock'], ['🥧', 'Pie (bitten)'], ['🕯️', 'Used candle'],
+            ['🧀', 'Rind'], ['🍷', 'Dregs'], ['🥔', 'A potato'], ['🍞', 'Crusts'],
+            ['🧤', 'Left glove'], ['🥕', 'Horse\'s carrot'], ['📰', 'Old news'], ['🫖', 'Cold tea'],
+            ['🎀', 'Just ribbon'], ['🥜', 'Shells'], ['🍪', 'Licked'], ['🪙', 'A penny']
+        ];
+
+        // {name} and {rel} are filled in when he speaks
+        const LORD_REMARKS = [
+            'Ah, {name}. I could tell it was you by the coat.',
+            'We had the goose. You may have the idea of the goose.',
+            'That sock has a twin. We kept it.',
+            'Cook said give it to the dogs. I said no. Give it to {name}.',
+            'The dogs did have first refusal, of course.',
+            'I told the whole dinner party about you. How they laughed.',
+            'Do you have pudding where you live? Do you have a where you live?',
+            'Every great man needs some {rel} to look down on.',
+            'It\'s barely chewed.',
+            'I gave up a second yacht for this. Well. A third.',
+            'Money can\'t buy happiness, {name}. I had someone check.',
+            'You people are so good at being cold.',
+            'Don\'t thank me. Actually, do.'
+        ];
+
+        const GROVEL_REPLIES = [
+            'Lower.',
+            'With feeling, {name}.',
+            'The knees. Use the knees.',
+            'Mother, come and look! It\'s bowing!',
+            'Better. Have a crouton.',
+            'Mind the carpet.',
+            'Again, but for the painter this time.',
+            'I almost felt something.',
+            'So close. So terribly poor, but so close.',
+            'Very well. You may keep the box.'
+        ];
+
+        const GRATITUDE_LEVELS = ['Insufficient', 'Presumptuous', 'Noted', 'Tolerable', 'Nearly adequate'];
+
+        const LORD_SVG = `
+            <svg viewBox="0 0 210 200" aria-hidden="true">
+                <rect x="0" y="0" width="172" height="176" fill="#14050a"/>
+                <path d="M0 0H60C54 60 40 110 0 140Z" fill="#7d2436"/>
+                <path d="M172 0H138C142 46 152 84 172 104Z" fill="#7d2436"/>
+                <path d="M0 140C40 110 54 60 60 0" fill="none" stroke="#e8c878" stroke-width="3"/>
+                <path d="M172 104C152 84 142 46 138 0" fill="none" stroke="#e8c878" stroke-width="3"/>
+                <path d="M34 176C36 138 56 122 84 120C112 122 128 140 130 176Z" fill="#3f5a4a"/>
+                <path d="M78 122L92 176L108 128Z" fill="#fbf3e2"/>
+                <g fill="#f4efe6" stroke="#cfc5b4" stroke-width="1.5">
+                    <circle cx="54" cy="104" r="12"/><circle cx="50" cy="86" r="13"/>
+                    <circle cx="54" cy="66" r="14"/><circle cx="66" cy="48" r="15"/>
+                    <circle cx="85" cy="38" r="16"/><circle cx="103" cy="42" r="12"/>
+                    <circle cx="50" cy="118" r="9"/>
+                </g>
+                <path d="M66 62C74 48 102 44 112 56C115 62 115 67 116 71L133 62C138 61 139 66 136 69L120 88C121 92 122 94 119 97C121 101 118 104 116 106C114 116 100 120 88 118C74 114 64 90 66 62Z" fill="#f2c9ac"/>
+                <ellipse cx="90" cy="96" rx="9" ry="6" fill="#e59a8b" opacity="0.7"/>
+                <path d="M98 60C103 55 109 55 113 58" fill="none" stroke="#b7ab98" stroke-width="3" stroke-linecap="round"/>
+                <path d="M99 73C103 77 108 77 112 74" fill="none" stroke="#5b2a22" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="105" cy="73" r="10" fill="#fff" fill-opacity="0.22" stroke="#e8c878" stroke-width="2.5"/>
+                <path d="M97 80C88 100 84 116 90 134" fill="none" stroke="#e8c878" stroke-width="1.3"/>
+                <path d="M118 97C113 98 109 101 107 105" fill="none" stroke="#8b3a34" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M72 78C66 76 64 86 70 90" fill="#e9b898" stroke="#c98f72" stroke-width="1.5"/>
+                <path d="M74 118C84 126 104 126 112 116C118 126 114 136 104 134C98 144 88 142 86 134C76 136 70 128 74 118Z" fill="#fff" stroke="#cfc5b4" stroke-width="1.5"/>
+                <g class="lord-arm">
+                    <path d="M92 140C112 136 138 136 158 128L162 144C142 154 114 162 94 158Z" fill="#4d6d5a"/>
+                    <path d="M156 124L168 122L172 142L161 147Z" fill="#fff" stroke="#cfc5b4" stroke-width="1.5"/>
+                    <path d="M169 126C178 122 190 124 193 129C196 133 190 135 184 134C191 137 188 142 182 141C178 143 173 141 171 139Z" fill="#f2c9ac"/>
+                </g>
+                <g fill="#cdb68c">
+                    <rect x="0" y="162" width="182" height="9"/>
+                    <path d="M8 171h12l-3 10 3 12H8l3-12zM38 171h12l-3 10 3 12H38l3-12zM68 171h12l-3 10 3 12H68l3-12zM98 171h12l-3 10 3 12H98l3-12zM128 171h12l-3 10 3 12h-12l3-12zM158 171h12l-3 10 3 12h-12l3-12z"/>
+                    <rect x="0" y="191" width="188" height="9"/>
+                </g>
+            </svg>`;
+
+        function startBoxingDay(name, relLabel) {
+            const fill = line => line.replaceAll('{name}', name).replaceAll('{rel}', relLabel.toLowerCase());
+            const make = (cls, id) => {
+                const el = document.createElement('div');
+                el.className = cls;
+                if (id) el.id = id;
+                document.body.appendChild(el);
+                return el;
+            };
+
+            const lord = make('lord', 'lordBalcony');
+            lord.innerHTML = LORD_SVG; // fixed drawing, no URL text in here
+            const arm = lord.querySelector('.lord-arm');
+            const speech = make('lord-speech', 'lordSpeech');
+            speech.setAttribute('aria-live', 'polite');
+
+            const panel = make('grovel-panel', 'grovelPanel');
+            const button = document.createElement('button');
+            button.className = 'grovel-button';
+            button.textContent = 'Grovel';
+            const track = document.createElement('div');
+            track.className = 'gratitude-track';
+            const bar = document.createElement('div');
+            bar.className = 'gratitude-fill';
+            track.appendChild(bar);
+            const label = document.createElement('div');
+            label.className = 'gratitude-label';
+            label.textContent = 'Gratitude: ' + GRATITUDE_LEVELS[0];
+            panel.append(button, track, label);
+
+            // --- Talking: a new remark every few seconds, replies jump the queue ---
+            let remark = 0;
+            let talkTimer = null;
+            function say(line) {
+                clearTimeout(talkTimer);
+                speech.classList.remove('speaking');
+                setTimeout(() => {
+                    speech.textContent = fill(line);
+                    speech.classList.add('speaking');
+                }, 200);
+                talkTimer = setTimeout(nextRemark, 5500);
+            }
+            function nextRemark() {
+                say(LORD_REMARKS[remark++ % LORD_REMARKS.length]);
+            }
+
+            // --- Tossing: leftovers arc off the balcony and pile up on the floor ---
+            const LAYER_PX = 40;
+            const layers = window.innerHeight < 500 ? 1 : window.innerHeight < 760 ? 2 : 3;
+            const columns = new Array(Math.max(4, Math.floor(window.innerWidth / 72))).fill(0);
+            const airborne = [];
+            let tossed = 0;
+            let last = 0;
+
+            function toss(emoji, tag) {
+                arm.classList.remove('toss');
+                void arm.getBoundingClientRect(); // restart the arm animation
+                arm.classList.add('toss');
+
+                const el = make('leftover');
+                const icon = document.createElement('span');
+                icon.className = 'leftover-emoji';
+                icon.textContent = emoji;
+                const tagEl = document.createElement('span');
+                tagEl.className = 'leftover-tag';
+                tagEl.textContent = tag;
+                el.append(icon, tagEl);
+
+                // Land in one of the emptiest spots; once the floor is full,
+                // later gifts bounce off the pile and out of sight
+                const low = Math.min(...columns);
+                const full = low >= layers;
+                const open = columns.map((n, i) => (n === low ? i : -1)).filter(i => i >= 0);
+                const col = open[Math.floor(Math.random() * open.length)];
+                if (!full) columns[col]++;
+
+                const box = lord.getBoundingClientRect();
+                const x0 = box.right - 20;
+                const y0 = box.top + box.height * 0.6;
+                const colW = window.innerWidth / columns.length;
+                const time = 1.5;
+                const floor = window.innerHeight - el.offsetHeight - 4;
+                const x1 = colW * (col + 0.5) + (low % 2 ? 8 : -8);
+                const y1 = full ? window.innerHeight + 60 : floor - low * LAYER_PX;
+                const up = 260; // px/s of initial upward fling
+                const item = {
+                    el, x0, y0, x1, y1, up, time, t: 0, full,
+                    gravity: 2 * (y1 - y0 + up * time) / (time * time),
+                    turns: (Math.random() < 0.5 ? -1 : 1) * 360,
+                    rest: (Math.random() - 0.5) * 24
+                };
+                place(item);
+                airborne.push(item);
+                if (airborne.length === 1) {
+                    last = performance.now();
+                    requestAnimationFrame(fall);
+                }
+            }
+
+            function place(i) {
+                const k = i.t / i.time;
+                const x = i.x0 + (i.x1 - i.x0) * k;
+                const y = i.y0 - i.up * i.t + 0.5 * i.gravity * i.t * i.t;
+                i.el.style.transform = `translate(${x}px, ${y}px) rotate(${i.turns * k + i.rest * k}deg)`;
+            }
+
+            function fall(now) {
+                const dt = Math.min((now - last) / 1000, 0.05);
+                last = now;
+                for (let n = airborne.length - 1; n >= 0; n--) {
+                    const i = airborne[n];
+                    i.t = Math.min(i.t + dt, i.time);
+                    place(i);
+                    if (i.t >= i.time) {
+                        airborne.splice(n, 1);
+                        if (i.full) i.el.remove();
+                    }
+                }
+                if (airborne.length) requestAnimationFrame(fall);
+            }
+
+            function tossNext() {
+                toss(...LEFTOVERS[tossed++ % LEFTOVERS.length]);
+            }
+
+            // --- Groveling: the meter creeps up, is never enough, then resets ---
+            let grovels = 0;
+            button.addEventListener('click', () => {
+                const step = grovels % GROVEL_REPLIES.length;
+                const finished = step === GROVEL_REPLIES.length - 1;
+                grovels++;
+                say(GROVEL_REPLIES[step]);
+
+                document.getElementById('nameText').animate(
+                    [{ transform: 'none' }, { transform: 'translateY(22px) scaleY(0.6)' }, { transform: 'none' }],
+                    { duration: 600, easing: 'ease-in-out', composite: 'add' }
+                );
+
+                if (finished) {
+                    toss('📦', 'Box (empty)');
+                    bar.style.width = '0%';
+                    label.textContent = 'Gratitude: Expired. Please start again.';
+                } else {
+                    tossNext();
+                    bar.style.width = 92 * (1 - Math.pow(0.8, step + 1)) + '%';
+                    label.textContent = 'Gratitude: ' + GRATITUDE_LEVELS[Math.min(4, Math.floor((step + 1) / 2))];
+                }
+            });
+
+            requestAnimationFrame(() => lord.classList.add('present'));
+            setTimeout(nextRemark, 1300);
+            setTimeout(() => panel.classList.add('present'), 2500);
+            setTimeout(() => {
+                let gifts = 0;
+                const total = columns.length * layers;
+                const timer = setInterval(() => {
+                    tossNext();
+                    if (++gifts >= total) clearInterval(timer);
+                }, 1100);
+            }, 1600);
+        }
+
         // ===== DeepDream hallucination + screen shake =====
         function triggerDeepDream(durationMs) {
             const overlay = document.getElementById('deepdreamOverlay');
             overlay.classList.add('active');
 
-            const icons = ['👁️', '🐕', '🐶', '👁️'];
+            const icons = shouldShowBoxingDay() ? ['🧐', '🎩', '🍗', '👁️'] : ['👁️', '🐕', '🐶', '👁️'];
             for (let i = 0; i < 10; i++) {
                 const eye = document.createElement('div');
                 eye.className = 'dream-eye';
@@ -1121,7 +1626,7 @@
             for (let i = 0; i < count; i++) {
                 const rainbow = document.createElement('div');
                 rainbow.className = 'rainbow-emoji';
-                rainbow.textContent = '🌈';
+                rainbow.textContent = shouldShowBoxingDay() ? '🎁' : '🌈';
                 document.body.appendChild(rainbow);
 
                 rainbows.push({
@@ -1167,6 +1672,7 @@
         document.getElementById('startButton').addEventListener('click', startAnimation);
 
         document.addEventListener('DOMContentLoaded', () => {
+            applyWording();
             const userName = extractNameFromURL();
             const startScreen = document.getElementById('startScreen');
             if (userName !== 'David') {
@@ -1178,7 +1684,7 @@
         });
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === ' ' || e.key === 'Enter') {
+            if (!animationStarted && (e.key === ' ' || e.key === 'Enter')) {
                 e.preventDefault();
                 startAnimation();
             }
