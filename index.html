@@ -1016,6 +1016,8 @@
                 showAudioMessage();
             }
 
+            if (window.watchForDoor) watchForDoor(bgMusic); // hillcountry/door.js
+
             const showBirthday = shouldShowBirthday();
             const showPrimeDay = shouldShowPrimeDay();
             const showBoxingDay = shouldShowBoxingDay();
@@ -2279,5 +2281,6 @@
             }
         });
     </script>
+    <script src="hillcountry/door.js"></script>
 </body>
 </html>
