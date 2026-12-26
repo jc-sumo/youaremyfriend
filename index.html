@@ -132,7 +132,6 @@
         }
         .builder-chip span { margin-left: 8px; }
         #customField { margin-top: 8px; }
-        .builder-error { margin-top: 6px; color: #ffb3a7; }
         .builder-play { width: 100%; padding: 16px; font-size: 20px; }
         .builder-link { display: flex; gap: 8px; margin-top: 14px; }
         .builder-link input { flex: 1; min-width: 0; color: #d5d8ee; }
@@ -740,8 +739,7 @@
 
                 <div class="builder-field">
                     <label for="builderName">Who is it for?</label>
-                    <input id="builderName" type="text" maxlength="40" placeholder="David, or Sam and Alex" autocomplete="off" aria-describedby="builderError">
-                    <p class="builder-error" id="builderError" role="alert"></p>
+                    <input id="builderName" type="text" maxlength="40" placeholder="David" autocomplete="off">
                 </div>
 
                 <div class="builder-field">
@@ -2121,11 +2119,11 @@
             function buildQuery() {
                 const parts = [];
                 const pair = (key, value) => new URLSearchParams({ [key]: value }).toString();
-                if (picks.name.trim()) parts.push(pair('name', picks.name.trim()));
+                parts.push(pair('name', picks.name.trim() || 'David')); // left blank = David
                 parts.push(...picks.relationships);
                 if (picks.customOn && picks.custom.trim()) parts.push(pair('relation', picks.custom.trim()));
                 parts.push(...picks.occasions);
-                return parts.length ? '?' + parts.join('&') : '';
+                return '?' + parts.join('&');
             }
 
             function drawChips(box, ids, labelOf, remove) {
@@ -2175,17 +2173,8 @@
                 urlInput.value = window.location.href.split(/[?#]/)[0] + builderQuery;
             }
 
-            // Both buttons need a name first
-            function hasName() {
-                const ok = picks.name.trim() !== '';
-                $('builderError').textContent = ok ? '' : 'Enter a name first.';
-                if (!ok) nameInput.focus();
-                return ok;
-            }
-
             nameInput.addEventListener('input', () => {
                 picks.name = nameInput.value;
-                if (picks.name.trim()) $('builderError').textContent = '';
                 refresh();
             });
             customInput.addEventListener('input', () => { picks.custom = customInput.value; refresh(); });
@@ -2202,7 +2191,6 @@
             });
 
             $('builderCopy').addEventListener('click', async () => {
-                if (!hasName()) return;
                 const button = $('builderCopy');
                 try {
                     await navigator.clipboard.writeText(urlInput.value);
@@ -2217,7 +2205,6 @@
 
             $('builderForm').addEventListener('submit', e => {
                 e.preventDefault();
-                if (!hasName()) return;
                 document.activeElement.blur(); // puts the phone keyboard away
                 try {
                     history.replaceState({ builder: picks }, '');
