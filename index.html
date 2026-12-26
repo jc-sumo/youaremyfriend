@@ -419,6 +419,55 @@
             transform-origin: center top;
         }
 
+        /* ===== Christmas ===== */
+        body.christmas:not(.boxing-day) {
+            background: linear-gradient(180deg, #06121f 0%, #0b2b2a 60%, #14463a 100%);
+        }
+        body.christmas:not(.boxing-day) #birthdayText { color: #ff8a80 !important; }
+        body.christmas:not(.boxing-day) .name-text {
+            background-image: linear-gradient(45deg, #ff5a52, #fff3e0 50%, #5fd38a);
+            text-shadow: none;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+        }
+        .snow-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 37;
+        }
+        .xmas-lights {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 6px;
+            border-top: 3px solid #1d5a3c;
+            pointer-events: none;
+            z-index: 36;
+        }
+        .xmas-lights span {
+            width: 11px;
+            height: 17px;
+            border-radius: 40% 40% 50% 50%;
+            background: var(--bulb);
+            box-shadow: 0 0 14px 3px var(--bulb);
+            animation: bulbBlink 1.6s ease-in-out infinite;
+        }
+        @keyframes bulbBlink { 50% { opacity: 0.25; } }
+        .sleigh {
+            position: fixed;
+            top: 9vh;
+            left: 0;
+            font-size: clamp(2rem, 5vw, 3.6rem);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 44;
+        }
+
         /* ===== Climbing friends ===== */
         .climber {
             position: fixed;
@@ -764,13 +813,23 @@
             return new URLSearchParams(window.location.search).has('boxingday');
         }
 
+        function shouldShowChristmas() {
+            const params = new URLSearchParams(window.location.search);
+            return params.has('christmas') || params.has('xmas');
+        }
+
         // Joins whichever holidays are on: "Happy Prime/Boxing/Birthday!"
-        function getGreetingText(showBirthday, showPrimeDay, showBoxingDay) {
+        // Christmas goes in front: "Merry Christmas & Happy Birthday!"
+        function getGreetingText(showBirthday, showPrimeDay, showBoxingDay, showChristmas) {
             const days = [];
             if (showPrimeDay) days.push('Prime');
             if (showBoxingDay) days.push('Boxing');
-            if (showBirthday) return `Happy ${[...days, 'Birthday'].join('/')}!`;
-            return `Happy ${days.join('/')} Day!`;
+            const merry = showChristmas ? 'Merry Christmas' : '';
+            if (showChristmas && !showBirthday && days.length === 0) return merry + '!';
+            const happy = showBirthday
+                ? `Happy ${[...days, 'Birthday'].join('/')}!`
+                : `Happy ${days.join('/')} Day!`;
+            return merry ? `${merry} & ${happy}` : happy;
         }
 
         // Fills in the start screen and trailer lines for this URL
@@ -786,6 +845,14 @@
             if (rel.plural) set('text3', 'A few people');
             set('text4', rel.stands);
             set('text5', headline);
+
+            // Boxing Day's wording wins if both are on
+            if (shouldShowChristmas()) {
+                document.body.classList.add('christmas');
+                set('startTagline', 'Santa has reviewed your file.');
+                set('startButton', 'Open Present');
+                set('text1', 'In a workshop far to the north...');
+            }
 
             if (boxing) {
                 document.body.classList.add('boxing-day');
@@ -838,9 +905,10 @@
             const showBirthday = shouldShowBirthday();
             const showPrimeDay = shouldShowPrimeDay();
             const showBoxingDay = shouldShowBoxingDay();
-            const showGreeting = showBirthday || showPrimeDay || showBoxingDay;
+            const showChristmas = shouldShowChristmas();
+            const showGreeting = showBirthday || showPrimeDay || showBoxingDay || showChristmas;
 
-            const greeting = getGreetingText(showBirthday, showPrimeDay, showBoxingDay);
+            const greeting = getGreetingText(showBirthday, showPrimeDay, showBoxingDay, showChristmas);
             document.getElementById('birthdayText').textContent = greeting;
 
             const sequence = [
@@ -856,7 +924,7 @@
                 sequence.push({ element: 'birthdayText', showDelay: 13000, hideDelay: null, animation: 'zoomIn' });
                 setTimeout(() => stackBelow('birthdayText', ['text5']), 12900);
             }
-            if (showBoxingDay) {
+            if (showBoxingDay || showChristmas) {
                 sequence.push({ element: 'footnoteText', showDelay: 14500, hideDelay: null, animation: 'zoomIn' });
                 setTimeout(() => stackBelow('footnoteText', ['text5', 'birthdayText']), 14400);
             }
@@ -930,6 +998,13 @@
             // Prime Day extra: jeff.png bounces around like a DVD screensaver
             if (showPrimeDay) {
                 setTimeout(() => startJeff(), 13500);
+            }
+
+            // Christmas: snow and lights throughout, then the sleigh and the verdict
+            if (showChristmas) {
+                startSnow();
+                setTimeout(startSleigh, 13000);
+                if (!showBoxingDay) checkTheList(14300); // Boxing Day needs the fine print
             }
 
             // Climbing extra: a doomed climber and a steady stream of beta
@@ -1316,6 +1391,85 @@
             requestAnimationFrame(frame);
         }
 
+        // ===== Christmas =====
+        const LIST_VERDICTS = [
+            'Nice. (It was close.)',
+            'Nice. (On appeal.)',
+            'Nice. (Santa owed someone a favor.)',
+            'Naughty. (But he respects it.)',
+            'Nice. (The elves have asked for a recount.)'
+        ];
+
+        function startSnow() {
+            const lights = document.createElement('div');
+            lights.className = 'xmas-lights';
+            const colors = ['#ff4d4d', '#ffd23f', '#3ddc84', '#4da3ff'];
+            for (let i = 0; i < Math.max(8, Math.floor(window.innerWidth / 45)); i++) {
+                const bulb = document.createElement('span');
+                bulb.style.setProperty('--bulb', colors[i % colors.length]);
+                bulb.style.animationDelay = (i % 4) * -0.4 + 's';
+                lights.appendChild(bulb);
+            }
+            document.body.appendChild(lights);
+
+            const canvas = document.createElement('canvas');
+            canvas.className = 'snow-canvas';
+            document.body.appendChild(canvas);
+            const ctx = canvas.getContext('2d');
+            const flakes = Array.from({ length: 110 }, () => ({
+                x: Math.random(), y: Math.random(), // fractions of the window
+                r: 1 + Math.random() * 2.8, sway: Math.random() * 6.3
+            }));
+            let last = performance.now();
+            function draw(now) {
+                const dt = Math.min((now - last) / 1000, 0.05);
+                last = now;
+                const W = window.innerWidth, H = window.innerHeight;
+                if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.beginPath();
+                for (const f of flakes) {
+                    f.y += (30 + f.r * 28) * dt / H; // big flakes fall faster
+                    if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+                    const x = f.x * W + Math.sin(now / 1400 + f.sway) * 16;
+                    ctx.moveTo(x + f.r, f.y * H);
+                    ctx.arc(x, f.y * H, f.r, 0, Math.PI * 2);
+                }
+                ctx.fill();
+                requestAnimationFrame(draw);
+            }
+            requestAnimationFrame(draw);
+        }
+
+        // Santa flies right to left (the reindeer emoji faces left)
+        function startSleigh() {
+            const sleigh = document.createElement('div');
+            sleigh.className = 'sleigh';
+            sleigh.textContent = '🦌🦌🦌🎅🛷';
+            document.body.appendChild(sleigh);
+            sleigh.animate([
+                { transform: 'translate(105vw, 6vh) rotate(4deg)' },
+                { transform: 'translate(40vw, -3vh) rotate(-3deg)', offset: 0.35 },
+                { transform: 'translate(-20vw, 4vh) rotate(3deg)', offset: 0.65 },
+                { transform: 'translate(-110vw, -4vh) rotate(0deg)' }
+            ], { duration: 11000, iterations: Infinity });
+        }
+
+        // The line under the greeting flips between naughty and nice, then rules
+        function checkTheList(startMs) {
+            const el = document.getElementById('footnoteText');
+            el.textContent = 'Checking the list...';
+            for (let i = 0; i < 14; i++) {
+                setTimeout(() => {
+                    el.textContent = 'Checking the list twice: ' + (i % 2 ? 'nice' : 'naughty');
+                }, startMs + 1800 + i * 180);
+            }
+            setTimeout(() => {
+                el.textContent = 'Verdict: ' + LIST_VERDICTS[Math.floor(Math.random() * LIST_VERDICTS.length)];
+            }, startMs + 1800 + 14 * 180);
+        }
+
         // ===== Climbing friends: unsolicited beta =====
         const BETA_SPRAY = [
             'Have you tried being taller?',
@@ -1608,7 +1762,16 @@
 
             requestAnimationFrame(() => lord.classList.add('present'));
             setTimeout(nextRemark, 1300);
-            setTimeout(() => panel.classList.add('present'), 2500);
+            setTimeout(() => {
+                // On small screens, slide the panel down if the fine print reaches it
+                const finePrint = document.getElementById('footnoteText');
+                const textBottom = window.innerHeight / 2 + parseFloat(finePrint.style.marginTop) / 2 + finePrint.offsetHeight / 2;
+                if (window.innerHeight >= 500) {
+                    const room = window.innerHeight - textBottom - panel.offsetHeight - 10;
+                    panel.style.bottom = Math.max(8, Math.min(142, room)) + 'px';
+                }
+                panel.classList.add('present');
+            }, 2500);
             setTimeout(() => {
                 let gifts = 0;
                 const total = columns.length * layers;
@@ -1624,7 +1787,7 @@
             const overlay = document.getElementById('deepdreamOverlay');
             overlay.classList.add('active');
 
-            const icons = shouldShowBoxingDay() ? ['🧐', '🎩', '🍗', '👁️'] : ['👁️', '🐕', '🐶', '👁️'];
+            const icons = shouldShowBoxingDay() ? ['🧐', '🎩', '🍗', '👁️'] : shouldShowChristmas() ? ['🎅', '🦌', '🍪', '👁️'] : ['👁️', '🐕', '🐶', '👁️'];
             for (let i = 0; i < 10; i++) {
                 const eye = document.createElement('div');
                 eye.className = 'dream-eye';
@@ -1753,7 +1916,7 @@
             for (let i = 0; i < count; i++) {
                 const rainbow = document.createElement('div');
                 rainbow.className = 'rainbow-emoji';
-                rainbow.textContent = shouldShowBoxingDay() ? '🎁' : '🌈';
+                rainbow.textContent = shouldShowBoxingDay() ? '🎁' : shouldShowChristmas() ? '🎄' : '🌈';
                 document.body.appendChild(rainbow);
 
                 rainbows.push({
