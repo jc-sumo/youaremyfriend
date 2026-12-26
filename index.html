@@ -419,6 +419,38 @@
             transform-origin: center top;
         }
 
+        /* ===== Climbing friends ===== */
+        .climber {
+            position: fixed;
+            right: 4px;
+            bottom: 0;
+            font-size: clamp(2.2rem, 5vw, 3.5rem);
+            z-index: 44;
+            pointer-events: none;
+        }
+        .beta-spray {
+            position: fixed;
+            left: 50%;
+            bottom: 12vh;
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: min(72vw, 520px);
+            padding: 10px 18px;
+            background: #f4f1ea;
+            color: #1a1a2e;
+            border-radius: 14px;
+            font-size: clamp(1rem, 2vw, 1.3rem);
+            font-weight: 700;
+            line-height: 1.35;
+            text-align: center;
+            overflow-wrap: anywhere;
+            z-index: 46;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .beta-spray.speaking { opacity: 1; }
+
         /* ===== Boxing Day: Lord Crumbleigh and his leftovers ===== */
         body.boxing-day {
             --name-lift: -18vh; /* leaves headroom for the balcony */
@@ -617,7 +649,8 @@
             const urlParams = new URLSearchParams(window.location.search);
             const nameParam = urlParams.get('name');
             if (nameParam) {
-                return nameParam.charAt(0).toUpperCase() + nameParam.slice(1).toLowerCase();
+                // Capitalize each word, so a group works too: "sam and alex" -> "Sam and Alex"
+                return nameParam.toLowerCase().replace(/(^|\s)(?!and\s)\S/g, c => c.toUpperCase());
             }
             return 'David';
         }
@@ -640,9 +673,17 @@
         //   world    -> second line of the trailer
         //   stands   -> fourth line of the trailer
         //   footnote -> the fine print, only shown on Boxing Day
+        //   climbing -> add climbing: true for the beta spray and the falling climber
+        //   plural   -> add plural: true for a group ("A few people" instead of "One person")
         const RELATIONSHIPS = {
             friend:      { label: 'Friend',      world: 'Where friendship matters...',          stands: 'Stands above the rest...',             footnote: 'Offer valid today only. Not redeemable at the house.' },
             bestfriend:  { label: 'Best Friend', world: 'Where friendship matters most...',     stands: 'Knows far too much...',                footnote: 'Best of those available at the gate.' },
+            climbingfriend:        { label: 'Climbing Friend',        world: 'Where everything is soft for the grade...', stands: 'Flashed it on the ninth try...',        footnote: 'Clean it before you lead on it.', climbing: true },
+            climbingfriends:       { label: 'Climbing Friends',       world: 'Where everything is soft for the grade...', stands: 'Flashed it on the ninth try...',        footnote: 'Clean it before you lead on it.', climbing: true, plural: true },
+            climbingacquaintance:  { label: 'Climbing Acquaintance',  world: 'Where nobody asked for beta...',            stands: 'Gave the beta anyway...',               footnote: 'I know your project, not your name.', climbing: true },
+            climbingacquaintances: { label: 'Climbing Acquaintances', world: 'Where nobody asked for beta...',            stands: 'Gave the beta anyway...',               footnote: 'I know your projects, not your names.', climbing: true, plural: true },
+            acquaintance:          { label: 'Acquaintance',          world: 'Where a polite nod is enough...',       stands: 'Is probably named that...',            footnote: 'We have met four times. I shall introduce myself again.' },
+            acquaintances:         { label: 'Acquaintances',         world: 'Where a polite nod is enough...',       stands: 'Are probably named that...',           footnote: 'We have met four times. I shall introduce myself again.', plural: true },
             brother:     { label: 'Brother',     world: 'Where brotherhood is forever...',      stands: 'Always called shotgun...',             footnote: 'I got the estate. You got the sock.' },
             sister:      { label: 'Sister',      world: 'Where sisterhood is forever...',       stands: 'Was right the whole time...',          footnote: 'Your portrait has been moved to the stables.' },
             sibling:     { label: 'Sibling',     world: 'Where blood runs thick...',            stands: 'Did not break that lamp...',           footnote: 'Father says hello. He did not say it to you.' },
@@ -700,7 +741,9 @@
                 label: found.map(r => r.label).join(' & '),
                 world: found[0].world,
                 stands: found[found.length - 1].stands,
-                footnote: found[0].footnote
+                footnote: found[0].footnote,
+                plural: found.some(r => r.plural),
+                climbing: found.some(r => r.climbing)
             };
         }
 
@@ -727,6 +770,7 @@
             document.title = `${headline} - Movie Trailer Experience`;
             set('startTitle', headline);
             set('text2', rel.world);
+            if (rel.plural) set('text3', 'A few people');
             set('text4', rel.stands);
             set('text5', headline);
 
@@ -736,8 +780,8 @@
                 set('startButton', 'Accept Charity');
                 set('text1', 'In a very large house...');
                 set('text2', 'With far too much goose...');
-                set('text3', `One poor ${rel.label.toLowerCase()}`);
-                set('text4', 'Was allowed up to the gate...');
+                set('text3', `${rel.plural ? 'Some' : 'One'} poor ${rel.label.toLowerCase()}`);
+                set('text4', `${rel.plural ? 'Were' : 'Was'} allowed up to the gate...`);
                 set('text5', headline + '*');
                 set('footnoteText', '* ' + rel.footnote);
             }
@@ -875,9 +919,14 @@
                 setTimeout(() => startJeff(), 13500);
             }
 
+            // Climbing extra: a doomed climber and a steady stream of beta
+            if (getRelationship().climbing) {
+                setTimeout(() => startClimbing(userName, !showBoxingDay), 13000);
+            }
+
             // Boxing Day extra: his lordship appears and distributes leftovers
             if (showBoxingDay) {
-                setTimeout(() => startBoxingDay(userName, getRelationship().label), 13200);
+                setTimeout(() => startBoxingDay(userName, getRelationship()), 13200);
             }
         }
 
@@ -957,7 +1006,7 @@
         const JEFF_MAX = 150;          // hard ceiling so slow devices never choke
         const JEFF_RADIUS = 0.45;      // collision radius as a fraction of Jeff's width
         const JEFF_MIN_SPEED = 80;     // px/s: collisions never leave a Jeff stuck almost still
-        const JEFF_TEXT_IDS = ['nameText', 'text5', 'birthdayText', 'footnoteText', 'lordBalcony', 'lordSpeech', 'grovelPanel']; // things Jeffs bounce off
+        const JEFF_TEXT_IDS = ['nameText', 'text5', 'birthdayText', 'footnoteText', 'lordBalcony', 'lordSpeech', 'grovelPanel', 'betaSpray']; // things Jeffs bounce off
 
         function startJeff() {
             const probe = new Image();
@@ -1254,6 +1303,67 @@
             requestAnimationFrame(frame);
         }
 
+        // ===== Climbing friends: unsolicited beta =====
+        const BETA_SPRAY = [
+            'Have you tried being taller?',
+            'V4 in my gym.',
+            'Honestly? Just pull harder.',
+            'It goes easier if you don\'t fall.',
+            'I don\'t climb for grades. (It was a 12a.)',
+            'My warmup, actually.',
+            'Dabbed. Doesn\'t count.',
+            'You sent it? It just got downgraded.',
+            'It\'s all footwork. *campuses entire route*',
+            'Is this harness mandatory or just for gumbies?',
+            'I\'d help you move, but it\'s a rest day.',
+            'Can\'t. Tweaked a pulley opening hummus.',
+            'Quit my job. Bought a van. Still can\'t send.',
+            'My other rope is a personality.',
+            'New shoes. That\'s two grades right there.',
+            'Nice send, {name}! Wrong color holds, though.'
+        ];
+
+        // What Lord Crumbleigh says to climbers on Boxing Day
+        const LORD_CLIMBING_REMARKS = [
+            'You live in a van by choice, {name}? How brave of you to say so.',
+            'Chalk? In my day the poor were dusty for free.',
+            'You climb it, and then you simply come back down?',
+            'I had the crag removed. It spoiled the view of the other crag.',
+            'I own the mountain, {name}. Do keep off the holds.'
+        ];
+
+        function startClimbing(name, showSpray) {
+            // A climber works up the right-hand edge, pumps out, and whips
+            const climber = document.createElement('div');
+            climber.className = 'climber';
+            climber.textContent = '🧗';
+            document.body.appendChild(climber);
+            climber.animate([
+                { transform: 'translateY(0)', easing: 'steps(9)' },
+                { transform: 'translateY(-62vh)', offset: 0.8 },
+                { transform: 'translateY(-62vh) rotate(-12deg)', offset: 0.87, easing: 'ease-in' },
+                { transform: 'translateY(12vh) rotate(200deg)' }
+            ], { duration: 9000, iterations: Infinity });
+
+            if (!showSpray) return; // on Boxing Day his lordship does the talking
+
+            const spray = document.createElement('div');
+            spray.className = 'beta-spray';
+            spray.id = 'betaSpray';
+            document.body.appendChild(spray);
+            const lines = [...BETA_SPRAY].sort(() => Math.random() - 0.5);
+            let i = 0;
+            function next() {
+                spray.classList.remove('speaking');
+                setTimeout(() => {
+                    spray.textContent = lines[i++ % lines.length].replaceAll('{name}', name);
+                    spray.classList.add('speaking');
+                }, 350);
+            }
+            next();
+            setInterval(next, 4000);
+        }
+
         // ===== Boxing Day: Lord Crumbleigh gives to the poor =====
         const LEFTOVERS = [
             ['🍗', 'Goose (bone)'], ['🧦', 'One sock'], ['🥧', 'Pie (bitten)'], ['🕯️', 'Used candle'],
@@ -1330,8 +1440,12 @@
                 </g>
             </svg>`;
 
-        function startBoxingDay(name, relLabel) {
-            const fill = line => line.replaceAll('{name}', name).replaceAll('{rel}', relLabel.toLowerCase());
+        function startBoxingDay(name, rel) {
+            // Climbers get their own insults, alternating with the usual ones
+            const remarks = rel.climbing
+                ? LORD_REMARKS.flatMap((line, i) => (LORD_CLIMBING_REMARKS[i] ? [LORD_CLIMBING_REMARKS[i], line] : [line]))
+                : LORD_REMARKS;
+            const fill = line => line.replaceAll('{name}', name).replaceAll('{rel}', rel.label.toLowerCase());
             const make = (cls, id) => {
                 const el = document.createElement('div');
                 el.className = cls;
@@ -1373,7 +1487,7 @@
                 talkTimer = setTimeout(nextRemark, 5500);
             }
             function nextRemark() {
-                say(LORD_REMARKS[remark++ % LORD_REMARKS.length]);
+                say(remarks[remark++ % remarks.length]);
             }
 
             // --- Tossing: leftovers arc off the balcony and pile up on the floor ---
