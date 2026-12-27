@@ -919,13 +919,18 @@ function buildMaze(scene, base) {
     new Kit(true, true).add('ball', '#c8ffe4', -0.09, 2.44, 0.2, 0.06).add('ball', '#c8ffe4', 0.09, 2.44, 0.2, 0.06).build(shade);
     shade.visible = false;
     scene.add(shade);
+    // Shows where a tap is taking you
+    const marker = new T.Mesh(new T.RingGeometry(0.42, 0.62, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff3b8', transparent: true, opacity: 0.9, fog: false }));
+    marker.position.y = 0.06;
+    marker.visible = false;
+    scene.add(marker);
 
     // The order the beagle visits everyone in
     const tour = [];
     rooms.forEach((room, i) => { tour.push(room); tour.push(...cast.filter(p => p.leg === i)); });
     for (const stop of tour) stop.steps = plan.stepsTo(stop.person ? stop.c : stop.c - stop.dir, stop.r);
 
-    return { plan, world, rooms, cast, tour, dog, shade, drift, dome, hemi, sun, state, cellOf: (x, z) => [Math.round(x / S), Math.round(z / S)] };
+    return { plan, world, rooms, cast, tour, dog, shade, marker, drift, dome, hemi, sun, state, cellOf: (x, z) => [Math.round(x / S), Math.round(z / S)] };
 }
 
 // ===== Sound: a river, then a music box that is slightly wrong =====
@@ -1005,8 +1010,22 @@ const HUD_CSS = `
 .hc-foot button { pointer-events: auto; }
 .hc-words { max-width: 620px; padding: 10px 16px; text-align: center; font-size: clamp(1rem, 4vw, 1.2rem); line-height: 1.4; background: rgba(14, 10, 8, 0.78); border-radius: 4px; }
 .hc-words:empty { display: none; }
-.hc-stick { position: absolute; width: 108px; height: 108px; margin: -54px 0 0 -54px; border: 2px solid rgba(255, 248, 230, 0.55); border-radius: 50%; pointer-events: none; }
-.hc-stick i { position: absolute; left: 32px; top: 32px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 248, 230, 0.75); }
+.hc-stick { position: absolute; left: 24px; bottom: calc(128px + env(safe-area-inset-bottom)); width: 136px; height: 136px; border: 2px solid rgba(255, 248, 230, 0.75); border-radius: 50%; background: rgba(20, 14, 10, 0.45); touch-action: none; }
+.hc-stick::before { content: ''; position: absolute; inset: -22px; border-radius: 50%; } /* forgiving touch area */
+.hc-stick i { position: absolute; left: 39px; top: 39px; width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 248, 230, 0.9); pointer-events: none; }
+.hc-stick b { position: absolute; width: 0; height: 0; border: 8px solid transparent; pointer-events: none; }
+.hc-stick b:nth-of-type(1) { left: 58px; top: 4px; border-bottom-color: #fff8e6; }
+.hc-stick b:nth-of-type(2) { left: 58px; bottom: 4px; border-top-color: #fff8e6; }
+.hc-stick b:nth-of-type(3) { left: 4px; top: 58px; border-right-color: #fff8e6; }
+.hc-stick b:nth-of-type(4) { right: 4px; top: 58px; border-left-color: #fff8e6; }
+.hc-tip { position: absolute; left: 50%; bottom: 300px; transform: translateX(-50%); width: max-content; max-width: min(320px, 88vw); padding: 10px 16px; text-align: center; font-size: 1.05rem; line-height: 1.4; color: #17120c; background: #f1cd86; border-radius: 4px; pointer-events: none; }
+.hc-touch .hc-follow { position: absolute; right: 8px; bottom: 156px; min-height: 56px; max-width: 128px; }
+@media (max-height: 500px) {
+    .hc-touch .hc-stick { bottom: 18px; }
+    .hc-touch .hc-follow { bottom: 24px; }
+    .hc-touch .hc-words { max-width: 44vw; }
+    .hc-tip { bottom: 120px; }
+}
 .hc-fade { position: absolute; inset: 0; background: #fff6e2; opacity: 0; pointer-events: none; }
 .hc-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; color: #3a2a18; }
 .hc-end p { max-width: 420px; font-size: 1.3rem; line-height: 1.5; }
@@ -1027,7 +1046,8 @@ export function start({ root, voice, audio, base, raf, wake }) {
         <div class="hc-foot"><button type="button" class="hc-go" hidden>Step forward</button>
             <button type="button" class="hc-follow" aria-pressed="false" hidden>Follow the beagle</button>
             <div class="hc-words" aria-live="polite"></div></div>
-        <div class="hc-stick" hidden><i></i></div>`);
+        <div class="hc-tip" hidden></div>
+        <div class="hc-stick" hidden aria-hidden="true"><b></b><b></b><b></b><b></b><i></i></div>`);
     const $ = s => root.querySelector(s);
     const camera = new T.PerspectiveCamera(68, 1, 0.08, 600);
     camera.rotation.order = 'YXZ';
@@ -1079,9 +1099,10 @@ export function start({ root, voice, audio, base, raf, wake }) {
 
     // --- Controls ---
     let muted = false, follow = false;
-    const keys = new Set(), stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, look = { id: null, x: 0, y: 0 };
+    const keys = new Set(), stick = { id: null, dx: 0, dy: 0 }, look = { id: null, x: 0, y: 0, moved: 0, at: 0 };
+    let walkTo = null; // the spot you tapped, if any
     const me = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, speed: 0 };
-    const setFollow = on => { follow = on; $('.hc-follow').setAttribute('aria-pressed', on); $('.hc-follow').textContent = on ? 'Stop following' : 'Follow the beagle'; };
+    const setFollow = on => { follow = on; if (on) { stopWalk(); hideTip(); } $('.hc-follow').setAttribute('aria-pressed', on); $('.hc-follow').textContent = on ? 'Stop following' : 'Follow the beagle'; };
     $('.hc-mute').addEventListener('click', () => { muted = !muted; voice.muted = muted; sound.mute(muted); $('.hc-mute').setAttribute('aria-pressed', muted); });
     $('.hc-leave').addEventListener('click', () => wake());
     $('.hc-go').addEventListener('click', () => stepForward());
@@ -1093,39 +1114,96 @@ export function start({ root, voice, audio, base, raf, wake }) {
         e.preventDefault();
         keys.add(move);
         if (move === 'f') stepForward();
-        if (phase === 'maze') setFollow(false);
+        if (phase === 'maze') { setFollow(false); stopWalk(); hideTip(); }
     });
     addEventListener('keyup', e => keys.delete(MOVES[e.code]));
     addEventListener('blur', () => keys.clear());
     const view = renderer.domElement;
+    const pad = $('.hc-stick'), knob = $('.hc-stick i'), tip = $('.hc-tip');
+    const hideTip = () => { tip.hidden = true; };
+    const stopWalk = () => { walkTo = null; if (maze) maze.marker.visible = false; };
+    // Phones and tablets get the pad. It also appears if a touchscreen laptop is touched
+    const useTouch = () => { root.classList.add('hc-touch'); if (phase === 'maze') pad.hidden = false; };
+    root.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch(); });
+    root.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); // no page scrolling or bouncing
+    root.addEventListener('contextmenu', e => e.preventDefault());
+
+    // The pad: up and down walk, sideways turns, so one thumb can do everything
+    const pushPad = e => {
+        const box = pad.getBoundingClientRect(), reach = 48;
+        const dx = e.clientX - box.left - box.width / 2, dy = e.clientY - box.top - box.height / 2;
+        const far = Math.max(Math.hypot(dx, dy) / reach, 1);
+        stick.dx = dx / reach / far;
+        stick.dy = dy / reach / far;
+        knob.style.transform = `translate(${stick.dx * reach}px, ${stick.dy * reach}px)`;
+        if (Math.hypot(stick.dx, stick.dy) > 0.25) { if (follow) setFollow(false); stopWalk(); hideTip(); }
+    };
+    const dropPad = e => {
+        if (e.pointerId !== stick.id) return;
+        Object.assign(stick, { id: null, dx: 0, dy: 0 });
+        knob.style.transform = '';
+    };
+    pad.addEventListener('pointerdown', e => {
+        if (stick.id !== null) return;
+        stick.id = e.pointerId;
+        try { pad.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
+        pushPad(e);
+    });
+    pad.addEventListener('pointermove', e => { if (e.pointerId === stick.id) pushPad(e); });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, dropPad);
+
+    // Anywhere else: swipe to look around, tap to walk there
     view.addEventListener('pointerdown', e => {
+        if (look.id !== null) return;
+        Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, at: performance.now() });
         try { view.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
-        if (phase === 'maze' && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.5 && stick.id === null) {
-            Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 });
-            Object.assign($('.hc-stick').style, { left: e.clientX + 'px', top: e.clientY + 'px' });
-            $('.hc-stick').hidden = false;
-        } else if (look.id === null) Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY });
     });
     view.addEventListener('pointermove', e => {
-        if (e.pointerId === stick.id) {
-            const dx = e.clientX - stick.x, dy = e.clientY - stick.y, d = Math.max(Math.hypot(dx, dy) / 46, 1);
-            stick.dx = dx / 46 / d;
-            stick.dy = dy / 46 / d;
-            $('.hc-stick i').style.transform = `translate(${stick.dx * 46}px, ${stick.dy * 46}px)`;
-            if (Math.hypot(stick.dx, stick.dy) > 0.4) setFollow(false);
-        } else if (e.pointerId === look.id) {
-            me.yaw += (e.clientX - look.x) * 0.0052;
-            me.pitch = clamp(me.pitch + (e.clientY - look.y) * 0.004, -0.7, 1.1);
-            look.x = e.clientX;
-            look.y = e.clientY;
-        }
+        if (e.pointerId !== look.id) return;
+        const dx = e.clientX - look.x, dy = e.clientY - look.y;
+        look.x = e.clientX;
+        look.y = e.clientY;
+        look.moved += Math.hypot(dx, dy);
+        if (look.moved < 8) return; // a tap that wobbled a little
+        const turn = 3.4 / Math.max(320, Math.min(innerWidth, 900)); // a full swipe across a phone is about half a turn
+        me.yaw -= dx * turn;
+        me.pitch = clamp(me.pitch - dy * turn * 0.7, -0.7, 1.1);
     });
     const release = e => {
-        if (e.pointerId === stick.id) { Object.assign(stick, { id: null, dx: 0, dy: 0 }); $('.hc-stick').hidden = true; $('.hc-stick i').style.transform = ''; }
-        if (e.pointerId === look.id) look.id = null;
+        if (e.pointerId !== look.id) return;
+        look.id = null;
+        if (e.type === 'pointerup' && look.moved < 8 && performance.now() - look.at < 500) tapWalk(e.clientX, e.clientY);
     };
     view.addEventListener('pointerup', release);
     view.addEventListener('pointercancel', release);
+
+    // Finds the floor square under your finger, or the last open one before a wall
+    function tapWalk(x, y) {
+        if (phase !== 'maze') return;
+        camera.updateMatrixWorld();
+        const ray = new T.Vector3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(camera).sub(camera.position);
+        const flat = Math.hypot(ray.x, ray.z) || 1;
+        const reach = ray.y < 0 ? Math.min(24, camera.position.y / -ray.y * flat) : 24;
+        let spot = null;
+        for (let d = 0.2; d <= reach; d += 0.2) {
+            const at = maze.cellOf(me.x + ray.x / flat * d, me.z + ray.z / flat * d);
+            if (!maze.plan.free(...at)) break;
+            spot = at;
+        }
+        setFollow(false);
+        hideTip();
+        const here = maze.cellOf(me.x, me.z);
+        if (!spot || (spot[0] === here[0] && spot[1] === here[1])) { // a wall right beside you: just turn to it
+            // Tapping near the edge of the screen swings you well around that way
+            const off = Math.atan2(Math.sin(Math.atan2(-ray.x, -ray.z) - me.yaw), Math.cos(Math.atan2(-ray.x, -ray.z) - me.yaw));
+            walkTo = { face: me.yaw + clamp(off * 3.5, -1.6, 1.6), left: 1.2 };
+            maze.marker.visible = false;
+            return;
+        }
+        walkTo = { steps: maze.plan.stepsTo(...spot), c: spot[0], r: spot[1] };
+        [maze.marker.position.x, maze.marker.position.z] = maze.world(...spot);
+        maze.marker.visible = true;
+    }
 
     // --- The story, in order ---
     let phase = 'river', clock = 0, since = 0, met = 0, ready = false, fade = 0, fadeTo = 0, fadeSpeed = 1;
@@ -1156,6 +1234,11 @@ export function start({ root, voice, audio, base, raf, wake }) {
         fadeTo = 0; fadeSpeed = 0.8;
         $('.hc-follow').hidden = false;
         $('.hc-met').hidden = false;
+        const byTouch = touch || root.classList.contains('hc-touch');
+        if (byTouch) useTouch();
+        tip.textContent = byTouch ? 'Push the pad up to walk and sideways to turn. Or just tap where you want to go.'
+            : 'Walk with W A S D or the arrow keys, and drag to look around. Or click where you want to go.';
+        tip.hidden = false;
         tally();
     }
     const tally = () => { $('.hc-met').textContent = `Met ${maze.cast.filter(p => p.met).length} of ${maze.cast.length}`; };
@@ -1165,7 +1248,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
         voice.pause();
         $('.hc-words').textContent = '';
         $('.hc-title').hidden = true;
-        for (const s of ['.hc-follow', '.hc-met', '.hc-top', '.hc-stick']) $(s).hidden = true;
+        for (const s of ['.hc-follow', '.hc-met', '.hc-top', '.hc-stick', '.hc-tip']) $(s).hidden = true;
         fadeTo = 1; fadeSpeed = 0.7;
         const n = maze.cast.filter(p => p.met).length, all = maze.cast.length;
         const box = document.createElement('div');
@@ -1208,6 +1291,18 @@ export function start({ root, voice, audio, base, raf, wake }) {
     };
     const turnTo = (yaw, dt, rate) => { me.yaw += Math.atan2(Math.sin(yaw - me.yaw), Math.cos(yaw - me.yaw)) * Math.min(1, dt * rate); };
 
+    // The next point to head for on the way downhill to a goal, turning to face it
+    function along(steps, c, r, dt) {
+        const a = downhill(steps, c, r), b = downhill(steps, ...a);
+        let [tx, tz] = maze.world(...a);
+        const [bx, bz] = maze.world(...b), [cx, cz] = maze.world(c, r);
+        const settled = Math.hypot(me.x - cx, me.z - cz) < 0.7 || (a[0] - c) * (me.x - cx) + (a[1] - r) * (me.z - cz) > 0;
+        if (!settled) [tx, tz] = [cx, cz];
+        const fx = me.x - lerp(tx, bx, 0.6), fz = me.z - lerp(tz, bz, 0.6);
+        if ((look.id === null || look.moved < 8) && Math.hypot(fx, fz) > 0.6) turnTo(Math.atan2(fx, fz), dt, 3.2);
+        return [tx, tz];
+    }
+
     let dogRun = 0, current = null, shadeIn = 20;
     function mazeStep(dt) {
         const { plan, tour, dog, state } = maze;
@@ -1225,8 +1320,9 @@ export function start({ root, voice, audio, base, raf, wake }) {
         if (keys.has('r')) side++;
         if (keys.has('tl')) me.yaw += dt * 2.1;
         if (keys.has('tr')) me.yaw -= dt * 2.1;
-        forward -= stick.dy;
-        side += stick.dx;
+        forward -= Math.abs(stick.dy) < 0.18 ? 0 : clamp(stick.dy * 1.25, -1, 1);
+        const push = v => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
+        me.yaw -= push(stick.dx) * dt * 2.3;
         let vx, vz;
         if (follow) {
             vx = vz = 0;
@@ -1234,12 +1330,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
             else {
                 let tx, tz;
                 if (goal) {
-                    const a = downhill(goal.steps, c, r), b = downhill(goal.steps, ...a);
-                    [tx, tz] = maze.world(...a);
-                    const [bx, bz] = maze.world(...b), [cx, cz] = maze.world(c, r);
-                    const settled = Math.hypot(me.x - cx, me.z - cz) < 0.7 || (a[0] - c) * (me.x - cx) + (a[1] - r) * (me.z - cz) > 0;
-                    if (!settled) [tx, tz] = [cx, cz];
-                    if (look.id === null) turnTo(Math.atan2(me.x - lerp(tx, bx, 0.6), me.z - lerp(tz, bz, 0.6)), dt, 3.2);
+                    [tx, tz] = along(goal.steps, c, r, dt);
                 } else { // everyone has been met: around the oak and out
                     const room = maze.rooms[STATIONS - 1], w = plan.key(c, r), way = room.exit ||= plan.stepsTo(room.c + 2 * room.dir, room.r);
                     [tx, tz] = way.get(w) === 0 ? [room.x + room.dir * 6.6, room.z] : maze.world(...downhill(way, c, r));
@@ -1250,6 +1341,16 @@ export function start({ root, voice, audio, base, raf, wake }) {
                 vz = (tz - me.z) / d * 3.7;
             }
             me.pitch = look.id === null ? lerp(me.pitch, talking && !current.person ? 0.3 : 0.06, dt * 1.6) : me.pitch;
+        } else if (walkTo) {
+            vx = vz = 0;
+            if (walkTo.steps) {
+                const [tx, tz] = along(walkTo.steps, c, r, dt), d = Math.hypot(tx - me.x, tz - me.z);
+                if (c === walkTo.c && r === walkTo.r && d < 0.5) stopWalk();
+                else { vx = (tx - me.x) / d * 4.4; vz = (tz - me.z) / d * 4.4; }
+            } else {
+                turnTo(walkTo.face, dt, 5);
+                if ((walkTo.left -= dt) <= 0) walkTo = null;
+            }
         } else {
             const len = Math.max(1, Math.hypot(forward, side));
             const sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
