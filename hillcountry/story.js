@@ -117,6 +117,15 @@ export const STORY = {
       "kind": "heron"
     },
     {
+      "id": "alice",
+      "leg": 2,
+      "name": "Alice Glass",
+      "note": "Longlea, 1937",
+      "emblem": "🪞",
+      "color": "#7fb0a8",
+      "kind": "mirror"
+    },
+    {
       "id": "coke",
       "leg": 3,
       "name": "Coke Stevenson",
@@ -135,6 +144,15 @@ export const STORY = {
       "kind": "spider"
     },
     {
+      "id": "helen",
+      "leg": 3,
+      "name": "Helen Gahagan Douglas",
+      "note": "Congresswoman, 1945",
+      "emblem": "🎭",
+      "color": "#a8425e",
+      "kind": "peacock"
+    },
+    {
       "id": "rayburn",
       "leg": 4,
       "name": "Sam Rayburn",
@@ -151,6 +169,15 @@ export const STORY = {
       "emblem": "🏛️",
       "color": "#45535e",
       "kind": "beetle"
+    },
+    {
+      "id": "madeleine",
+      "leg": 4,
+      "name": "Madeleine Duncan Brown",
+      "note": "Claimed. Not proven.",
+      "emblem": "❔",
+      "color": "#7a8a62",
+      "kind": "chameleon"
     },
     {
       "id": "jfk",
@@ -265,10 +292,13 @@ export const STORY = {
     "revival": "The Revival. Summer, nineteen twenty three. This is a cherub, as Ezekiel describes one. Four faces, four wings, no harp. His mother is a Baptist. He goes to a revival at the First Christian Church, makes up his own mind, and is baptized in the Pedernales. The neighbors approve. Briefly.",
     "ladybird": "Claudia Alta Taylor, known as Lady Bird. He proposes almost at once. She would like to think about it. About ten weeks later they are married, with a ring from Sears, Roebuck that cost two dollars and fifty cents. Later she buys a failing radio station in Austin, and makes it pay.",
     "fdr": "Franklin Delano Roosevelt. In nineteen thirty seven he comes ashore in Galveston from a fishing trip, and meets a new congressman who ran on his name. He takes a liking to him. Doors in Washington begin to open. This is not one of them. This is a wall.",
+    "alice": "Alice Glass. Not the last Alice in this maze. She is the companion, and later the wife, of a rich publisher who backs Johnson. Around nineteen thirty seven, she and Johnson begin an affair that goes on for years. By most accounts she ends it over the war in Vietnam. Every mirror here has an opinion.",
     "coke": "Coke Stevenson. Rancher, self taught lawyer, former governor of Texas. He believes he has won, until Box Thirteen. Robert Caro paints him as a cowboy hero. Other historians object, and point to his record on race. You may hold both thoughts. The maze has room.",
     "parr": "George Parr. They call him the Duke of Duval. His counties tend to vote the way he likes. Years later, an election judge says Parr ordered the extra votes for Box Thirteen. Please do not lean on the ballot box.",
+    "helen": "Helen Gahagan Douglas. Star of Broadway, singer of opera, congresswoman from California. Her biographer says that she and Johnson had an affair, and that Washington knew. In nineteen fifty, she runs for the Senate against Richard Nixon, and loses. She helps make the name Tricky Dick famous. That part lasts.",
     "rayburn": "Sam Rayburn. Speaker of the House. He served in the Texas legislature with Lyndon's father, and he looks after the son. Once, Lyndon wakes in a hospital bed to find Rayburn beside him, dropping cigarette ash down his own vest. He calls it one of the great comforts of his life.",
     "russell": "Richard Russell, senator from Georgia. He is Johnson's mentor in the Senate. He is also the leader of the southern bloc against civil rights. He helps Johnson rise. In nineteen sixty four, Johnson will beat him on the civil rights bill.",
+    "madeleine": "Madeleine Duncan Brown. In nineteen eighty two, years after he is dead, she says she was his mistress for two decades. Later she says a great deal more. Her son's lawsuit is dismissed. No proof has turned up. You may find her hard to see clearly. That is the exhibit.",
     "jfk": "John F. Kennedy. He appears here the way Ezekiel saw such things, as a wheel within a wheel, full of eyes. In nineteen sixty, Johnson wants the nomination. Kennedy gets it, and offers him second place. To the surprise of nearly everyone, he takes it. The vice presidency does not suit him. He is used to running things.",
     "rfk": "Robert F. Kennedy. He and Lyndon Johnson cannot stand each other. They have had years of practice. Robert Caro gives the feud a great many pages. It takes up a great deal of hallway.",
     "mlk": "Martin Luther King Junior. He appears here as a seraph, with six wings, the way Isaiah describes them. He pushes from the outside, while Johnson pushes from the inside. After marchers are beaten at Selma, Johnson asks Congress for a voting rights bill. Later, King speaks out against the war, and the two men grow apart.",

@@ -1,9 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Coke Stevenson</title>
-<rect width="330" height="334" fill="#a8763e"/>
-<g fill="#b98850"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
-<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#5a4a3a"/>
-<path d="M138 205V262Q165 288 192 262V205Z" fill="#b5794f"/>
-<path d="M135 252L165 286L195 252L207 268L179 334H151L123 268Z" fill="#fbf6ea"/><path d="M134 250L164 285L143 304L119 266ZM196 250L166 285L187 304L211 266Z" fill="#fffdf6" stroke="#cfc6b4" stroke-width="1.5"/><path d="M155 284H175L172 298L180 334H150L158 298Z" fill="#2a1f1a"/><path d="M121 262L149 334H85L99 300L87 292ZM209 262L181 334H245L231 300L243 292Z" fill="#43372b"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 8 250 244" width="500" height="488"><title>Coke Stevenson</title>
+
 <ellipse cx="103.4" cy="156" rx="12.35" ry="22.549999999999997" fill="#dba77e"/><path d="M101.1 145q-5.75 9 2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
 <ellipse cx="226.6" cy="156" rx="12.35" ry="22.549999999999997" fill="#b5794f"/><path d="M228.9 145q5.75 9 -2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
 <clipPath id="f"><path d="M111 112C111 87 136.92 70 165 70C193.08 70 219 87 219 112L222 156C222 176 219 200 212 212C197.9 236 183.8 242 165 242C146.2 242 132.1 236 118 212C111 200 108 176 108 156Z"/></clipPath><path d="M111 112C111 87 136.92 70 165 70C193.08 70 219 87 219 112L222 156C222 176 219 200 212 212C197.9 236 183.8 242 165 242C146.2 242 132.1 236 118 212C111 200 108 176 108 156Z" fill="#dba77e"/><g clip-path="url(#f)">

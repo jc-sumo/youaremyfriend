@@ -1,10 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Lady Bird Johnson</title>
-<rect width="330" height="334" fill="#f0b24a"/>
-<g fill="#f6c265"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 8 250 244" width="500" height="488"><title>Lady Bird Johnson</title>
 <path d="M92 160C66 84 104 26 165 26C226 26 264 84 238 160C236 182 220 186 212 176H118C110 186 94 182 92 160Z" fill="#2a1d18"/>
-<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#c8443a"/>
-<path d="M138 205V262Q165 288 192 262V205Z" fill="#c98f6b"/>
-<path d="M37 334C40 285 95 272 128 256C142 284 188 284 202 256C235 272 290 285 293 334Z" fill="#c8443a"/><g fill="#fffaf0" stroke="#cbbfa8"><circle cx="131" cy="254" r="6"/><circle cx="138" cy="264" r="6"/><circle cx="147" cy="272" r="6"/><circle cx="158" cy="277" r="6"/><circle cx="170" cy="277" r="6"/><circle cx="182" cy="272" r="6"/><circle cx="191" cy="264" r="6"/><circle cx="198" cy="254" r="6"/></g>
 <clipPath id="f"><path d="M116 114C116 89 139.52 72 165 72C190.48 72 214 89 214 114L217 156C217 176 207 190 200 202C189.5 226 179.0 232 165 232C151.0 232 140.5 226 130 202C123 190 113 176 113 156Z"/></clipPath><path d="M116 114C116 89 139.52 72 165 72C190.48 72 214 89 214 114L217 156C217 176 207 190 200 202C189.5 226 179.0 232 165 232C151.0 232 140.5 226 130 202C123 190 113 176 113 156Z" fill="#e9bf9b"/><g clip-path="url(#f)">
 <path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#c98f6b" opacity=".75"/>
 </g>

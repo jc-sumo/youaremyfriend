@@ -1,9 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Robert Caro</title>
-<rect width="330" height="334" fill="#7a6a48"/>
-<g fill="#8b7a56"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
-<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#2b3a52"/>
-<path d="M138 205V262Q165 288 192 262V205Z" fill="#c98f6b"/>
-<path d="M135 252L165 286L195 252L207 268L179 334H151L123 268Z" fill="#fbf6ea"/><path d="M134 250L164 285L143 304L119 266ZM196 250L166 285L187 304L211 266Z" fill="#fffdf6" stroke="#cfc6b4" stroke-width="1.5"/><path d="M155 284H175L172 298L180 334H150L158 298Z" fill="#8e2430"/><path d="M121 262L149 334H85L99 300L87 292ZM209 262L181 334H245L231 300L243 292Z" fill="#1e2a3d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 8 250 244" width="500" height="488"><title>Robert Caro</title>
+
 <ellipse cx="107.6" cy="156" rx="11.9" ry="21.700000000000003" fill="#e9bf9b"/><path d="M105.4 145q-5.5 9 2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
 <ellipse cx="222.4" cy="156" rx="11.9" ry="21.700000000000003" fill="#c98f6b"/><path d="M224.6 145q5.5 9 -2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
 <clipPath id="f"><path d="M115 116C115 91 139.0 74 165 74C191.0 74 215 91 215 116L218 156C218 176 210 200 203 212C191.6 236 180.2 242 165 242C149.8 242 138.4 236 127 212C120 200 112 176 112 156Z"/></clipPath><path d="M115 116C115 91 139.0 74 165 74C191.0 74 215 91 215 116L218 156C218 176 210 200 203 212C191.6 236 180.2 242 165 242C149.8 242 138.4 236 127 212C120 200 112 176 112 156Z" fill="#e9bf9b"/><g clip-path="url(#f)">

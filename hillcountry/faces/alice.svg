@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 8 250 244" width="500" height="488"><title>Alice Glass</title>
+<path d="M92 214C70 120 100 36 165 34C230 36 260 120 238 214C244 236 222 246 208 226H122C108 246 86 236 92 214Z" fill="#d98f4e"/>
+<clipPath id="f"><path d="M117 114C117 89 140.04 72 165 72C189.96 72 213 89 213 114L215 156C215 176 205 192 198 204C188.1 228 178.2 234 165 234C151.8 234 141.9 228 132 204C125 192 115 176 115 156Z"/></clipPath><path d="M117 114C117 89 140.04 72 165 72C189.96 72 213 89 213 114L215 156C215 176 205 192 198 204C188.1 228 178.2 234 165 234C151.8 234 141.9 228 132 204C125 192 115 176 115 156Z" fill="#f3d3b8"/><g clip-path="url(#f)">
+<path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#d9a486" opacity=".75"/>
+</g>
+<path d="M130 146Q142 134.1 154 146Q142 153.7 130 146Z" fill="#fffaf0"/><circle cx="142" cy="145" r="5.4" fill="#4a7a8a"/><circle cx="142" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M129 147Q142 132 155 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M156 129Q142 120 126 130" fill="none" stroke="#a8683a" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M176 146Q188 134.1 200 146Q188 153.7 176 146Z" fill="#fffaf0"/><circle cx="188" cy="145" r="5.4" fill="#4a7a8a"/><circle cx="188" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M175 147Q188 132 201 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M174 129Q188 120 204 130" fill="none" stroke="#a8683a" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M169 142C172 160 173 173 174 183Q172 190 168 189Q165 193 161 189Q158 190 157 183" fill="none" stroke="#2a1d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M147 208Q158 200 165 204Q172 200 183 208Q165 221 147 208Z" fill="#b8384a"/><path d="M147 208Q165 211 183 208" fill="none" stroke="#2a1d1a" stroke-width="1.8"/>
+<path d="M108 178C92 108 112 58 166 54C222 56 240 108 222 178C222 146 214 120 198 100C176 112 146 104 136 84C134 112 112 134 108 178Z" fill="#d98f4e"/><path d="M136 84C122 104 104 128 104 170M150 66C176 62 204 76 216 108M98 200q10 -18 4 -40M232 200q-10 -18 -4 -40" fill="none" stroke="#f0b878" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

@@ -3,6 +3,7 @@
 import * as T from './three.min.js';
 import { STORY } from './story.js';
 import { makeCreature } from './creatures.js';
+import { startBattle, buttonFor } from './battles.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -900,12 +901,13 @@ function buildMaze(scene, base) {
     const cast = plan.cast.map(p => {
         const [x, z] = world(p.c, p.r), person = makeCreature(p, { Kit, GEO, sway, paint, beagle, HAT, base });
         person.position.set(x - p.fx * 0.75, 0, z - p.fz * 0.75);
+        person.home = { x: person.position.x };
         person.rotation.y = Math.atan2(p.fx, p.fz);
         scene.add(person);
         const beam = new T.Mesh(new T.CylinderGeometry(0.5, 0.9, 15, 14, 1, true), sway(new T.MeshBasicMaterial({ color: '#ffe3a0', transparent: true, opacity: 0.2, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })));
         beam.position.set(person.position.x, 7.5, person.position.z);
         scene.add(beam);
-        return { ...p, x: person.position.x, z: person.position.z, person, beam, met: false, bow: 0 };
+        return { ...p, x: person.position.x, z: person.position.z, person, beam, met: false, won: false, bow: 0 };
     });
     const dog = beagle();
     scene.add(dog);
@@ -935,7 +937,7 @@ function buildMaze(scene, base) {
 
 // ===== Sound: a river, then a music box that is slightly wrong =====
 function buildSound(ctx, base) {
-    if (!ctx) return { step() {}, river() {}, mute() {}, chime() {}, whisper() {} };
+    if (!ctx) return { step() {}, river() {}, mute() {}, chime() {}, whisper() {}, tick() {} };
     const out = ctx.createGain();
     out.connect(ctx.destination);
     const noise = ctx.createBufferSource(), buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = buffer.getChannelData(0);
@@ -971,6 +973,7 @@ function buildSound(ctx, base) {
         whisper: on => hush.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 1.2),
         river: v => river.gain.setTargetAtTime(v, ctx.currentTime, 0.8),
         mute: m => out.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05),
+        tick: good => note(good ? 880 : 150, ctx.currentTime, good ? 0.07 : 0.14, good ? 0.18 : 0.35, good ? 'triangle' : 'sawtooth'),
         chime: () => [0, 7, 12, 19].forEach((n, i) => note(523 * Math.pow(2, n / 12), ctx.currentTime + i * 0.09, 0.12, 1.2, 'sine')),
         step(on, sad) {
             if (!on || ctx.state !== 'running') return;
@@ -1020,6 +1023,10 @@ const HUD_CSS = `
 .hc-stick b:nth-of-type(3) { left: 4px; top: 58px; border-right-color: #fff8e6; }
 .hc-stick b:nth-of-type(4) { right: 4px; top: 58px; border-left-color: #fff8e6; }
 .hc-tip { position: absolute; left: 50%; bottom: 300px; transform: translateX(-50%); width: max-content; max-width: min(320px, 88vw); padding: 10px 16px; text-align: center; font-size: 1.05rem; line-height: 1.4; color: #17120c; background: #f1cd86; border-radius: 4px; pointer-events: none; }
+.hc-face { position: absolute; right: 20px; bottom: 240px; min-height: 56px; min-width: 128px; font-weight: bold; }
+#hillCountry .hc-face { color: #17120c; background: #f1cd86; border-color: #f1cd86; }
+.hc-battle .hc-top, .hc-battle .hc-foot, .hc-battle .hc-stick, .hc-battle .hc-met, .hc-battle .hc-title, .hc-battle .hc-tip, .hc-battle .hc-face { display: none !important; }
+@media (max-height: 500px) { .hc-face { bottom: 90px; } }
 .hc-touch .hc-follow { position: absolute; right: 8px; bottom: 156px; min-height: 56px; max-width: 128px; }
 @media (max-height: 500px) {
     .hc-touch .hc-stick { bottom: 18px; }
@@ -1048,6 +1055,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
             <button type="button" class="hc-follow" aria-pressed="false" hidden>Follow the beagle</button>
             <div class="hc-words" aria-live="polite"></div></div>
         <div class="hc-tip" hidden></div>
+        <button type="button" class="hc-face" hidden></button>
         <div class="hc-stick" hidden aria-hidden="true"><b></b><b></b><b></b><b></b><i></i></div>`);
     const $ = s => root.querySelector(s);
     const camera = new T.PerspectiveCamera(68, 1, 0.08, 600);
@@ -1115,7 +1123,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
         e.preventDefault();
         keys.add(move);
         if (move === 'f') stepForward();
-        if (phase === 'maze') { setFollow(false); stopWalk(); hideTip(); }
+        if (phase === 'maze' && !battle) { setFollow(false); stopWalk(); hideTip(); }
     });
     addEventListener('keyup', e => keys.delete(MOVES[e.code]));
     addEventListener('blur', () => keys.clear());
@@ -1244,20 +1252,45 @@ export function start({ root, voice, audio, base, raf, wake }) {
         tip.hidden = false;
         tally();
     }
-    const tally = () => { $('.hc-met').textContent = `Met ${maze.cast.filter(p => p.met).length} of ${maze.cast.length}`; };
+    const tally = () => { const won = maze.cast.filter(p => p.won).length; $('.hc-met').textContent = `Met ${maze.cast.filter(p => p.met).length} of ${maze.cast.length}` + (won ? `, won ${won}` : ''); };
+
+    // --- Contests ---
+    let battle = null, rival = null; // rival is whoever you are standing in front of
+    const offer = $('.hc-face');
+    offer.addEventListener('click', () => {
+        if (battle || !rival) return;
+        const foe = rival;
+        setFollow(false);
+        stopWalk();
+        hideTip();
+        line = null;
+        voice.pause();
+        $('.hc-words').textContent = '';
+        root.classList.add('hc-battle');
+        const feel = foe.person.mood, gentle = foe.id === 'mlk';
+        feel.calm = 0;
+        battle = startBattle(foe.id, {
+            root,
+            onHit() { if (!gentle) feel.hurt = 1; sound.tick(true); },
+            onMiss() { sound.tick(false); },
+            onWin() { foe.won = true; foe.bow = 1; feel.calm = 1; feel.hurt = 0; sound.chime(); tally(); },
+            onDone() { battle = null; root.classList.remove('hc-battle'); if (foe.won) feel.calm = 1; }
+        });
+        battle.foe = foe;
+    });
     function end() {
         goto('end');
         line = null;
         voice.pause();
         $('.hc-words').textContent = '';
         $('.hc-title').hidden = true;
-        for (const s of ['.hc-follow', '.hc-met', '.hc-top', '.hc-stick', '.hc-tip']) $(s).hidden = true;
+        for (const s of ['.hc-follow', '.hc-met', '.hc-top', '.hc-stick', '.hc-tip', '.hc-face']) $(s).hidden = true;
         fadeTo = 1; fadeSpeed = 0.7;
-        const n = maze.cast.filter(p => p.met).length, all = maze.cast.length;
+        const n = maze.cast.filter(p => p.met).length, all = maze.cast.length, won = maze.cast.filter(p => p.won).length;
         const box = document.createElement('div');
         box.className = 'hc-end';
         box.innerHTML = '<p></p><button type="button">Wake up</button>';
-        box.querySelector('p').textContent = `You are on a riverbank. The beagle is gone. You met ${n} of the ${all} people in the maze${n === all ? ', which is all of them.' : '.'}`;
+        box.querySelector('p').textContent = `You are on a riverbank. The beagle is gone. You met ${n} of the ${all} people in the maze${n === all ? ', which is all of them' : ''}${won ? `, and got the better of ${won === all ? 'every one' : won}` : ''}.`;
         box.querySelector('button').addEventListener('click', () => wake());
         root.append(box);
         box.animate([{ opacity: 0 }, { opacity: 0 }, { opacity: 1 }], { duration: 3000 });
@@ -1327,7 +1360,13 @@ export function start({ root, voice, audio, base, raf, wake }) {
         const push = v => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
         me.yaw -= push(stick.dx) * dt * 2.3;
         let vx, vz;
-        if (follow) {
+        if (battle) { // stand still, and keep them in the top half of the screen
+            vx = vz = 0;
+            const foe = battle.foe, d = Math.hypot(foe.x - me.x, foe.z - me.z), wide = innerHeight < 500;
+            turnTo(Math.atan2(me.x - foe.x, me.z - foe.z) + (wide ? -0.35 : 0), dt, 4);
+            me.pitch = lerp(me.pitch, wide ? 0.02 : -0.17, Math.min(1, dt * 4));
+            if (d < 3.4) walk((me.x - foe.x) / d * dt * 1.5, (me.z - foe.z) / d * dt * 1.5);
+        } else if (follow) {
             vx = vz = 0;
             if (talking) turnTo(Math.atan2(me.x - current.x, me.z - current.z), dt, 2.2);
             else {
@@ -1403,12 +1442,18 @@ export function start({ root, voice, audio, base, raf, wake }) {
         dog.position.y = Math.abs(Math.sin(clock * 9)) * 0.16 * dogRun;
         dog.move(clock, dogRun);
 
+        rival = maze.cast.find(p => p.met && !p.won && Math.hypot(p.x - me.x, p.z - me.z) < 4.6) || null;
+        offer.hidden = !rival || !!battle;
+        if (rival && offer.textContent !== buttonFor(rival.id)) offer.textContent = buttonFor(rival.id);
         for (const p of maze.cast) {
             const near = Math.hypot(p.x - me.x, p.z - me.z) < 40;
             p.person.visible = near;
             p.beam.visible = near && !p.met;
             if (!near) continue;
             p.bow = Math.max(0, p.bow - dt * 0.7);
+            const feel = p.person.mood;
+            feel.talking = line && current === p ? 1 : 0;
+            feel.hurt = Math.max(0, feel.hurt - dt * 1.8);
             p.person.animate(clock);
             p.person.position.y = Math.abs(Math.sin(clock * 1.6 + p.c)) * 0.08;
             p.person.rotation.z = Math.sin(clock * 1.1 + p.r) * 0.03;
@@ -1463,6 +1508,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
         since += dt;
         SWAY.uTime.value = clock;
         narrate(dt);
+        if (battle) battle.step(dt);
         fade = fadeTo > fade ? Math.min(fadeTo, fade + dt * fadeSpeed) : Math.max(fadeTo, fade - dt * fadeSpeed);
         fadeEl.style.opacity = fade;
         if (phase === 'river' || phase === 'step') {
@@ -1493,7 +1539,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
 
     const api = {
         manual: false, step, draw, info: renderer.info,
-        get phase() { return phase; }, get maze() { return maze; }, me, setFollow,
+        get phase() { return phase; }, get maze() { return maze; }, me, setFollow, get battle() { return battle; },
         arrive() { ready = true; since = 0; sound.river(0.5); say('vista'); }
     };
     let before = 0, slow = 0;

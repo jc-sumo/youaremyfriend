@@ -1,8 +1,7 @@
 # Photos for the maze
 
-Each character holds a picture frame. Put a photo here, named after the character,
-and it appears in the frame. It replaces the drawing from
-the `portraits` folder.
+Put a photo here, named after the character, and it hangs in a small frame on the wall
+behind them. The faces the creatures wear are drawings, in the `faces` folder.
 
 The files must be `.jpg`. Portrait shape works best, around 600 pixels wide.
 
@@ -15,10 +14,13 @@ The files must be `.jpg`. Portrait shape works best, around 600 pixels wide.
 | revival.jpg | The Revival |
 | ladybird.jpg | Lady Bird Taylor, 1934 |
 | fdr.jpg | Franklin D. Roosevelt |
+| alice.jpg | Alice Glass |
 | coke.jpg | Coke Stevenson |
 | parr.jpg | George Parr |
+| helen.jpg | Helen Gahagan Douglas |
 | rayburn.jpg | Sam Rayburn |
 | russell.jpg | Richard Russell |
+| madeleine.jpg | Madeleine Duncan Brown |
 | jfk.jpg | John F. Kennedy |
 | rfk.jpg | Robert F. Kennedy |
 | mlk.jpg | Martin Luther King Jr. |

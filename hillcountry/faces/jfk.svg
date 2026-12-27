@@ -1,9 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>John F. Kennedy</title>
-<rect width="330" height="334" fill="#2b5c8a"/>
-<g fill="#386d9e"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
-<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#2c3344"/>
-<path d="M138 205V262Q165 288 192 262V205Z" fill="#c4825a"/>
-<path d="M135 252L165 286L195 252L207 268L179 334H151L123 268Z" fill="#fbf6ea"/><path d="M134 250L164 285L143 304L119 266ZM196 250L166 285L187 304L211 266Z" fill="#fffdf6" stroke="#cfc6b4" stroke-width="1.5"/><path d="M155 284H175L172 298L180 334H150L158 298Z" fill="#23406b"/><path d="M121 262L149 334H85L99 300L87 292ZM209 262L181 334H245L231 300L243 292Z" fill="#1f2533"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 8 250 244" width="500" height="488"><title>John F. Kennedy</title>
+
 <ellipse cx="104" cy="156" rx="11" ry="20" fill="#e8b48a"/><path d="M102 145q-5 9 2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
 <ellipse cx="226" cy="156" rx="11" ry="20" fill="#c4825a"/><path d="M228 145q5 9 -2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
 <clipPath id="f"><path d="M112 120C112 95 137.44 78 165 78C192.56 78 218 95 218 120L222 156C222 176 217 196 210 208C196.5 232 183.0 238 165 238C147.0 238 133.5 232 120 208C113 196 108 176 108 156Z"/></clipPath><path d="M112 120C112 95 137.44 78 165 78C192.56 78 218 95 218 120L222 156C222 176 217 196 210 208C196.5 232 183.0 238 165 238C147.0 238 133.5 232 120 208C113 196 108 176 108 156Z" fill="#e8b48a"/><g clip-path="url(#f)">

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 8 250 244" width="500" height="488"><title>Helen Gahagan Douglas</title>
+<path d="M94 190C70 100 104 36 165 36C226 36 260 100 236 190C230 212 206 208 204 194H126C124 208 100 212 94 190Z" fill="#4a2c22"/>
+<clipPath id="f"><path d="M115 114C115 89 139.0 72 165 72C191.0 72 215 89 215 114L218 156C218 176 209 194 202 206C190.9 230 179.8 236 165 236C150.2 236 139.1 230 128 206C121 194 112 176 112 156Z"/></clipPath><path d="M115 114C115 89 139.0 72 165 72C191.0 72 215 89 215 114L218 156C218 176 209 194 202 206C190.9 230 179.8 236 165 236C150.2 236 139.1 230 128 206C121 194 112 176 112 156Z" fill="#e9bf9b"/><g clip-path="url(#f)">
+<path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#c98f6b" opacity=".75"/>
+</g>
+<path d="M130 146Q142 133.25 154 146Q142 154.25 130 146Z" fill="#fffaf0"/><circle cx="142" cy="145" r="5.4" fill="#5a4030"/><circle cx="142" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M129 147Q142 131.0 155 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M156 128Q142 118 126 129" fill="none" stroke="#4a2c22" stroke-width="3.8" stroke-linecap="round"/>
+<path d="M176 146Q188 133.25 200 146Q188 154.25 176 146Z" fill="#fffaf0"/><circle cx="188" cy="145" r="5.4" fill="#5a4030"/><circle cx="188" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M175 147Q188 131.0 201 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M174 128Q188 118 204 129" fill="none" stroke="#4a2c22" stroke-width="3.8" stroke-linecap="round"/>
+<path d="M169 142C172 160 175 174 176 184Q174 191 168 190Q165 194 161 190Q156 191 155 184" fill="none" stroke="#2a1d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M143 207Q165 213 187 207Q165 222.0 143 207Z" fill="#fffdf6" stroke="#a8243a" stroke-width="3.4" stroke-linejoin="round"/>
+<path d="M150 184Q134 196 135 215" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/><path d="M180 184Q196 196 195 215" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M108 160C98 112 112 86 128 88C122 66 146 50 166 56C188 48 212 66 204 88C220 86 232 112 222 160C218 130 208 110 196 102C176 106 154 106 134 102C120 112 112 132 108 160Z" fill="#4a2c22"/><path d="M128 88Q150 72 166 88Q184 72 204 88M112 120q8 -16 18 -18M218 120q-8 -16 -18 -18" fill="none" stroke="#7a5040" stroke-width="3.4" stroke-linecap="round"/><circle cx="110" cy="184" r="6" fill="#ffe9a0"/><circle cx="220" cy="184" r="6" fill="#ffe9a0"/>
+</svg>
