@@ -485,7 +485,7 @@ function wallPaint(n) {
 function planMaze() {
     const open = new Map(), key = (c, r) => c + ',' + r;
     const carve = (c, r, look) => open.set(key(c, r), look);
-    const rooms = [], cast = [];
+    const rooms = [], cast = [], scenes = [];
     const row = i => Math.floor(i / 4);
     const flip = (i, c) => (row(i) % 2 ? WIDTH - 1 - c : c); // every other row runs backward
 
@@ -514,6 +514,8 @@ function planMaze() {
                 stack.push(n);
             }
             const goal = nodes.get(nk(...to));
+            const shows = STORY.scenes.filter(p => p.leg === i), route = [];
+            for (let n = goal; n; n = n.up) route.unshift(n);
             const ends = [...nodes.values()].filter(n => !n.kids && n !== goal && n.up).sort((a, b) => a.deep - b.deep);
             if (goal.deep < 9 || goal.deep > 17 || ends.length < people.length) continue;
             const spot = n => [flip(i, c0 + 7 + n.at[0] * 2), r0 + n.at[1] * 2];
@@ -530,7 +532,15 @@ function planMaze() {
             people.forEach((p, n) => {
                 const end = ends[Math.round((n + 0.5) / people.length * ends.length - 0.5)];
                 const [c, r] = spot(end), [a, b] = spot(end.up);
-                cast.push({ ...p, c, r, fx: Math.sign(a - c), fz: Math.sign(b - r) });
+                cast.push({ ...p, c, r, deep: end.deep, fx: Math.sign(a - c), fz: Math.sign(b - r) });
+            });
+            // Scenes hang over the main route, where it runs straight if possible
+            shows.forEach((p, n) => {
+                const ideal = (n + 1) / (shows.length + 1) * (route.length - 1), straight = k => { const [a, b, d] = [route[k - 1], route[k], route[k + 1]].map(spot); return a[0] + d[0] === 2 * b[0] && a[1] + d[1] === 2 * b[1]; };
+                const taken = scenes.filter(q => q.leg === i).map(q => q.deep);
+                const k = route.map((_, j) => j).slice(1, -1).filter(j => !taken.some(t => Math.abs(t - j) < 2)).sort((x, y) => Math.abs(x - ideal) - (straight(x) ? 3 : 0) - Math.abs(y - ideal) + (straight(y) ? 3 : 0))[0];
+                const [c, r] = spot(route[k]), [a, b] = spot(route[k - 1]);
+                scenes.push({ ...p, c, r, deep: k, fx: Math.sign(a - c), fz: Math.sign(b - r) });
             });
             break;
         }
@@ -548,7 +558,46 @@ function planMaze() {
         }
         return steps;
     };
-    return { open, rooms, cast, free, stepsTo, key };
+    return { open, rooms, cast, scenes, free, stepsTo, key };
+}
+
+// A lit sign over the path, with a few things from the scene beside it
+function sceneSign(p) {
+    const it = new T.Group(), k = new Kit(true), rnd = seeded(p.id.length * 31 + p.leg);
+    const board = paint(512, 256, (g, w, h) => {
+        g.fillStyle = '#f6e8c4'; g.fillRect(0, 0, w, h);
+        g.strokeStyle = p.color; g.lineWidth = 16; g.strokeRect(12, 12, w - 24, h - 24);
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
+        g.font = '76px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+        g.fillText(p.emblem, w / 2, 76);
+        g.fillStyle = p.color; g.font = 'bold 50px Georgia, serif'; g.fillText(p.name, w / 2, 152, w - 70);
+        g.font = 'italic 30px Georgia, serif'; g.fillText(p.note, w / 2, 203, w - 70);
+    });
+    const front = sway(new T.MeshLambertMaterial({ map: board, emissive: '#ffffff', emissiveMap: board, emissiveIntensity: 0.55 })), side = sway(new T.MeshLambertMaterial({ color: p.color }));
+    const sign = new T.Mesh(GEO.box, [side, side, side, side, front, front]);
+    sign.scale.set(2.3, 1.15, 0.1);
+    sign.position.y = 3.05;
+    it.add(sign);
+    for (const x of [-1.24, 1.24]) k.add('cyl', p.color, x, 1.85, 0, 0.12, 3.7, 0.12).add('ball', '#f1cd86', x, 3.75, 0, 0.24);
+    const decor = {
+        cotton: (x, z) => { k.add('cone', '#6f7a3a', x, 0.3, z, 0.26, 0.6, 0.26); for (let i = 0; i < 4; i++) k.add('blob', '#fffaf0', x + (rnd() - 0.5) * 0.3, 0.4 + rnd() * 0.3, z + (rnd() - 0.5) * 0.3, 0.15); },
+        road: (x, z) => k.add('blob', rnd() < 0.5 ? '#c9b48c' : '#a89472', x, 0.12, z, 0.2 + rnd() * 0.3),
+        college: (x, z) => k.add('box', ['#2f4a6b', '#8e2430', '#c9a24a'][rnd() * 3 | 0], x, 0.08 + rnd() * 0.3, z, 0.4, 0.12, 0.3, 0, rnd() * 3),
+        courting: (x, z) => k.add('cyl', '#5a7a3a', x, 0.25, z, 0.04, 0.5, 0.04).add('blob', ['#e8a0c0', '#fffaf0', '#c8443a'][rnd() * 3 | 0], x, 0.55, z, 0.22),
+        little: (x, z) => k.add('box', '#6b4a2c', x, 0.3, z, 0.3, 0.06, 0.3).add('box', '#6b4a2c', x, 0.5, z - 0.13, 0.3, 0.4, 0.04).add('cyl', '#6b4a2c', x, 0.15, z, 0.1, 0.3, 0.1),
+        early: (x, z) => k.add('box', '#7a5a34', x, 0.2, z, 0.4, 0.4, 0.4, 0, rnd()).add('box', '#120c06', x, 0.41, z, 0.2, 0.02, 0.05),
+        phones: (x, z) => { k.place(x, 0.16, z, rnd() * 3, 0.42); PHONE(k); k.place(); },
+        rolls: (x, z) => { k.place(x, 0.05 + rnd() * 0.25, z, rnd() * 3, 0.36); BALLOT(k); k.place(); },
+        whip: (x, z) => { k.place(x, 0.95, z, rnd() * 3, 0.42, 0.1, 0.1); PEN(k, ['#1d3f73', '#8e2430', '#3f6b4a'][rnd() * 3 | 0]); k.place(); }
+    }[p.id];
+    for (let i = 0; i < 14; i++) decor((i % 2 ? 1 : -1) * (0.88 + rnd() * 0.34), (rnd() - 0.5) * 2.2);
+    k.build(it);
+    const bulbs = new T.InstancedMesh(GEO.ball, sway(new T.MeshBasicMaterial()), 22), on = new T.Color('#ffe9a0'), off = new T.Color('#7a5a2a');
+    for (let i = 0; i < 22; i++) { const n = i % 11, up = i < 11; bulbs.setMatrixAt(i, new T.Matrix4().compose(new T.Vector3((n - 5) * 0.23, up ? 3.68 : 2.42, 0), new T.Quaternion(), new T.Vector3(0.12, 0.12, 0.12))); bulbs.setColorAt(i, on); }
+    it.add(bulbs);
+    let beat = -1;
+    it.animate = (t, done) => { const now = Math.floor(t * 3); if (now === beat) return; beat = now; for (let i = 0; i < 22; i++) bulbs.setColorAt(i, done || (i + now) % 3 ? on : off); bulbs.instanceColor.needsUpdate = true; };
+    return it;
 }
 
 // One centerpiece per chapter. Each returns a function that moves it.
@@ -909,6 +958,13 @@ function buildMaze(scene, base) {
         scene.add(beam);
         return { ...p, x: person.position.x, z: person.position.z, person, beam, met: false, won: false, bow: 0 };
     });
+    const scenes = plan.scenes.map(p => {
+        const [x, z] = world(p.c, p.r), sign = sceneSign(p);
+        sign.position.set(x, 0, z);
+        sign.rotation.y = Math.atan2(p.fx, p.fz);
+        scene.add(sign);
+        return { ...p, x, z, sign, scene: true, met: false, won: false };
+    });
     const dog = beagle();
     scene.add(dog);
     // A tall figure who stands at the far end of a passage, and then doesn't
@@ -929,10 +985,10 @@ function buildMaze(scene, base) {
 
     // The order the beagle visits everyone in
     const tour = [];
-    rooms.forEach((room, i) => { tour.push(room); tour.push(...cast.filter(p => p.leg === i)); });
-    for (const stop of tour) stop.steps = plan.stepsTo(stop.person ? stop.c : stop.c - stop.dir, stop.r);
+    rooms.forEach((room, i) => { tour.push(room); tour.push(...[...cast, ...scenes].filter(p => p.leg === i).sort((a, b) => a.deep - b.deep)); });
+    for (const stop of tour) stop.steps = plan.stepsTo(stop.person || stop.scene ? stop.c : stop.c - stop.dir, stop.r);
 
-    return { plan, world, rooms, cast, tour, dog, shade, marker, drift, dome, hemi, sun, state, cellOf: (x, z) => [Math.round(x / S), Math.round(z / S)] };
+    return { plan, world, rooms, cast, scenes, tour, dog, shade, marker, drift, dome, hemi, sun, state, cellOf: (x, z) => [Math.round(x / S), Math.round(z / S)] };
 }
 
 // ===== Sound: a river, then a music box that is slightly wrong =====
@@ -1252,7 +1308,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
         tip.hidden = false;
         tally();
     }
-    const tally = () => { const won = maze.cast.filter(p => p.won).length; $('.hc-met').textContent = `Met ${maze.cast.filter(p => p.met).length} of ${maze.cast.length}` + (won ? `, won ${won}` : ''); };
+    const tally = () => { const won = [...maze.cast, ...maze.scenes].filter(p => p.won).length; $('.hc-met').textContent = `Met ${maze.cast.filter(p => p.met).length} of ${maze.cast.length}` + (won ? `, won ${won}` : ''); };
 
     // --- Contests ---
     let battle = null, rival = null; // rival is whoever you are standing in front of
@@ -1267,7 +1323,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
         voice.pause();
         $('.hc-words').textContent = '';
         root.classList.add('hc-battle');
-        const feel = foe.person.mood, gentle = foe.id === 'mlk';
+        const feel = foe.person ? foe.person.mood : {}, gentle = foe.id === 'mlk';
         feel.calm = 0;
         battle = startBattle(foe.id, {
             root,
@@ -1286,11 +1342,11 @@ export function start({ root, voice, audio, base, raf, wake }) {
         $('.hc-title').hidden = true;
         for (const s of ['.hc-follow', '.hc-met', '.hc-top', '.hc-stick', '.hc-tip', '.hc-face']) $(s).hidden = true;
         fadeTo = 1; fadeSpeed = 0.7;
-        const n = maze.cast.filter(p => p.met).length, all = maze.cast.length, won = maze.cast.filter(p => p.won).length;
+        const n = maze.cast.filter(p => p.met).length, all = maze.cast.length, won = maze.cast.filter(p => p.won).length, played = maze.scenes.filter(p => p.won).length;
         const box = document.createElement('div');
         box.className = 'hc-end';
         box.innerHTML = '<p></p><button type="button">Wake up</button>';
-        box.querySelector('p').textContent = `You are on a riverbank. The beagle is gone. You met ${n} of the ${all} people in the maze${n === all ? ', which is all of them' : ''}${won ? `, and got the better of ${won === all ? 'every one' : won}` : ''}.`;
+        box.querySelector('p').textContent = `You are on a riverbank. The beagle is gone. You met ${n} of the ${all} people in the maze${n === all ? ', which is all of them' : ''}${won ? `, and got the better of ${won === all ? 'every one' : won}` : ''}. ${played ? `You played ${played} of the ${maze.scenes.length} scenes.` : ''}`;
         box.querySelector('button').addEventListener('click', () => wake());
         root.append(box);
         box.animate([{ opacity: 0 }, { opacity: 0 }, { opacity: 1 }], { duration: 3000 });
@@ -1299,7 +1355,10 @@ export function start({ root, voice, audio, base, raf, wake }) {
 
     function meet(stop) {
         stop.met = true;
-        if (stop.person) {
+        if (stop.scene) {
+            say(stop.id, stop.name, stop.note);
+            sound.tick(true);
+        } else if (stop.person) {
             stop.bow = 1;
             say(stop.id, stop.name, stop.note);
             sound.chime();
@@ -1362,7 +1421,7 @@ export function start({ root, voice, audio, base, raf, wake }) {
         let vx, vz;
         if (battle) { // stand still, and keep them in the top half of the screen
             vx = vz = 0;
-            const foe = battle.foe, d = Math.hypot(foe.x - me.x, foe.z - me.z), wide = innerHeight < 500;
+            const foe = battle.foe, d = Math.hypot(foe.x - me.x, foe.z - me.z) || 1, wide = innerHeight < 500;
             turnTo(Math.atan2(me.x - foe.x, me.z - foe.z) + (wide ? -0.35 : 0), dt, 4);
             me.pitch = lerp(me.pitch, wide ? 0.02 : -0.17, Math.min(1, dt * 4));
             if (d < 3.4) walk((me.x - foe.x) / d * dt * 1.5, (me.z - foe.z) / d * dt * 1.5);
@@ -1442,7 +1501,14 @@ export function start({ root, voice, audio, base, raf, wake }) {
         dog.position.y = Math.abs(Math.sin(clock * 9)) * 0.16 * dogRun;
         dog.move(clock, dogRun);
 
-        rival = maze.cast.find(p => p.met && !p.won && Math.hypot(p.x - me.x, p.z - me.z) < 4.6) || null;
+        for (const p of maze.scenes) {
+            const d = Math.hypot(p.x - me.x, p.z - me.z);
+            p.sign.visible = d < 40;
+            if (p.sign.visible) p.sign.animate(clock, p.won);
+            if (!p.met && !battle && Math.abs(p.c - c) + Math.abs(p.r - r) <= 1 && d < 3.6) { current = p; meet(p); }
+        }
+        rival = [...maze.cast, ...maze.scenes].filter(p => p.met && !p.won && Math.hypot(p.x - me.x, p.z - me.z) < 4.6)
+            .sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0] || null;
         offer.hidden = !rival || !!battle;
         if (rival && offer.textContent !== buttonFor(rival.id)) offer.textContent = buttonFor(rival.id);
         for (const p of maze.cast) {

@@ -270,6 +270,80 @@ export const STORY = {
       "kind": "tortoise"
     }
   ],
+  "scenes": [
+    {
+      "id": "cotton",
+      "leg": 0,
+      "name": "Cotton",
+      "note": "Stonewall, about 1920",
+      "emblem": "☁️",
+      "color": "#8a6a3a"
+    },
+    {
+      "id": "road",
+      "leg": 1,
+      "name": "The Road Gang",
+      "note": "Highway work, 1926",
+      "emblem": "🫏",
+      "color": "#7a5a3a"
+    },
+    {
+      "id": "college",
+      "leg": 1,
+      "name": "The White Stars",
+      "note": "San Marcos, 1929",
+      "emblem": "⭐",
+      "color": "#2f4a6b"
+    },
+    {
+      "id": "courting",
+      "leg": 2,
+      "name": "The Rich Man's Daughter",
+      "note": "Courting",
+      "emblem": "💐",
+      "color": "#8a3f5a"
+    },
+    {
+      "id": "little",
+      "leg": 2,
+      "name": "The Little Congress",
+      "note": "Washington, 1933",
+      "emblem": "🤝",
+      "color": "#3f5f4a"
+    },
+    {
+      "id": "early",
+      "leg": 3,
+      "name": "The Early Count",
+      "note": "June, 1941",
+      "emblem": "📻",
+      "color": "#6b4a2c"
+    },
+    {
+      "id": "phones",
+      "leg": 3,
+      "name": "Philandering",
+      "note": "Several telephones",
+      "emblem": "☎️",
+      "color": "#7a2f3a"
+    },
+    {
+      "id": "rolls",
+      "leg": 4,
+      "name": "Late Returns",
+      "note": "Box 13, 1948",
+      "emblem": "✒️",
+      "color": "#4a4030"
+    },
+    {
+      "id": "whip",
+      "leg": 6,
+      "name": "Counting to 71",
+      "note": "June, 1964",
+      "emblem": "✋",
+      "color": "#345a94"
+    }
+  ],
   "lines": {
     "vista": "The Pedernales River, near Stonewall, Texas. The early nineteen hundreds. There is no electricity here. In the farmhouse lives a boy named Lyndon. Please step forward.",
     "fall": "You are falling. This is normal. Please keep your hands inside the century.",
@@ -285,6 +359,15 @@ export const STORY = {
     "s9": "Chapter eleven. March thirty first, nineteen sixty eight. He speaks to the nation about the war. At the end, he says he will not run for another term. Notice that the television gets smaller as you approach it.",
     "s11": "Chapter two. Johnson City. The family moves to town when he is five. The town has churches, opinions, and a firm position on alcohol. His father takes a drink. The town takes notice. When the farm fails and the money goes, the neighbors bring covered dishes. A boy can be fed and ashamed at the same time. Everyone here is watching you. Please stand up straight.",
     "s10": "Last chapter. January, nineteen seventy three. He dies at the ranch, at sixty four. He is buried in the family cemetery beside the Pedernales, a short walk from the place where he was born. You have come out where you went in. The lamp is electric now. The door is open. Thank you for playing.",
+    "cotton": "Cotton. His father buys back the old family farm, and pays too much for it. The soil is thin. The price of cotton falls. It still has to be picked, on your hands and knees, in the sun. Mind the burrs.",
+    "road": "The road gang. He is seventeen, and he does not want to go to college. So he helps build the highway to Austin, pushing a heavy iron scoop behind four mules. One day he tells the crew that he will be president. The mules do not comment.",
+    "college": "College politics. The Black Stars are mostly athletes, and they run the campus. They turn him down. So he helps start a secret club of his own, the White Stars, and takes student government away from them, one whisper at a time. He is only getting warmed up.",
+    "courting": "Courting. In Johnson City, he courts the daughter of the richest man in town. In San Marcos, he courts the daughter of the richest man in town. Neither father cares for the Johnsons. Robert Caro sees a pattern. Keep out of the lamplight.",
+    "little": "The Little Congress. It is a club for congressional secretaries, and most of them do not take it very seriously. He does. He notices that anyone on the legislative payroll may join. He shakes every hand, packs the meeting, and is elected speaker.",
+    "early": "The early count. He runs for the Senate, and he is ahead. So his people report their counties right away. Now the other side knows exactly how many votes it needs. Late boxes arrive from East Texas. He loses by one thousand, three hundred and eleven votes. He will not make that mistake again.",
+    "phones": "Philandering. He is married, and he is not careful. His friends know. Some reporters know, and do not print it. Lady Bird knows, and says very little. Several telephones are now ringing. When the headlights come up the drive, touch nothing.",
+    "rolls": "Late returns. About two hundred names are needed, and they are needed in a hurry. Some of these voters will later swear that they never voted. The names go down in alphabetical order, in the same ink. Alphabetical order was the mistake. Please be neat.",
+    "whip": "Counting heads. The civil rights bill is stuck behind a filibuster that has gone on for weeks. It takes sixty seven votes to end it. Every senator wants something. Find out what it is. On June tenth, seventy one of them vote yes.",
     "samjr": "Sam Ealy Johnson Junior. Father. He serves in the Texas legislature, and stands up to the Ku Klux Klan. He is also a drinking man, in a town that counts the drinks. Then the farm fails. He sells it, deeply in debt. In Robert Caro's telling, the son never gets over it.",
     "rebekah": "Rebekah Baines Johnson. Mother. She went to college, and she teaches elocution to the neighbors' children. She wants her son to speak well. He will speak a great deal.",
     "gossip": "The Neighbors. These crows are invented. The disapproval is not. They have read the Good Book, and they have read your father. They can smell a drink from the far side of Sunday. They would like you to know that they are praying for you. It does not feel like a gift.",

@@ -58,6 +58,148 @@ const swat = ({ falling, every, stay, drawBad, drawGood, goodChance = 0 }) => a 
 };
 
 const GAMES = {
+    // ===== Scenes between the characters =====
+    cotton: { button: 'Pick cotton', rule: 'Hold and drag to pick the white. Mind the burrs. Beat the sun.', need: 34, won: 'The sack is full. The price fell while you were picking.', make: a => {
+        const plants = Array.from({ length: 30 }, (_, i) => ({ x: (i % 6 - 2.5) * 0.33, y: (Math.floor(i / 6) - 2) * 0.34 + 0.12, t: Math.random() * -2.5, burr: false }));
+        let sun = 0, safe = 0;
+        return {
+            step(dt) {
+                sun += dt / 34; safe -= dt;
+                if (sun >= 1) return a.lose();
+                for (const o of plants) {
+                    o.t += dt;
+                    if (o.burr ? o.t > 2.6 : o.t > 6) { o.t = -0.5 - Math.random() * 1.6; o.burr = false; }
+                    else if (o.t > 0 && !o.set) { o.set = true; o.burr = Math.random() < 0.24; }
+                    if (o.t < 0) o.set = false;
+                    if (!a.down || o.t < 0.12 || Math.hypot(o.x - a.p.x, o.y - a.p.y) > 0.13) continue;
+                    if (!o.burr) { a.hit(); o.t = -1 - Math.random() * 2.2; } else if (safe <= 0 && o.t > 0.45) { a.miss(); safe = 0.9; o.t = -1.5; }
+                }
+            },
+            draw(b) {
+                b.circle(-0.85 + sun * 1.7, -0.8 - Math.sin(sun * Math.PI) * 0.1, 0.09, sun > 0.75 ? RED : GOLD);
+                for (const o of plants) { b.line(o.x, o.y + 0.13, o.x, o.y, '#6f7a3a', 0.025); if (o.t <= 0) b.circle(o.x, o.y, 0.03, '#6f7a3a'); else if (o.burr) { for (let i = 0; i < 8; i++) b.line(o.x, o.y, o.x + Math.cos(i * TAU / 8) * 0.1, o.y + Math.sin(i * TAU / 8) * 0.1, '#b5743a', 0.022); b.circle(o.x, o.y, 0.05, '#7a4520'); } else { const r = Math.min(1, o.t * 6) * 0.055; for (const [q, w] of [[-1, 0], [1, 0], [0, -1], [0, 0.7]]) b.circle(o.x + q * 0.04, o.y + w * 0.04, r, INK); } }
+                if (a.down) b.circle(a.p.x, a.p.y, 0.13, safe > 0 ? RED : GOLD, 0.02);
+            }
+        };
+    } },
+
+    road: { button: 'Join the gang', rule: 'Hold to dig the mounds. Let go before the rocks.', need: 14, won: 'One mile done. It is not paved. Nothing is.', make: a => {
+        const road = [];
+        let x = 0, end = 1.4, blade = 0;
+        const more = () => { while (end < x + 2.6) { const rock = Math.random() < 0.42 && road.length && !road[road.length - 1].rock; const w = rock ? 0.16 : 0.24 + Math.random() * 0.14; road.push({ at: end, w, rock, left: 1 }); end += w + 0.3 + Math.random() * 0.4; } };
+        return {
+            step(dt) {
+                x += dt * (0.66 + a.score * 0.022); more(); blade += ((a.down ? 1 : 0) - blade) * Math.min(1, dt * 13);
+                while (road.length && road[0].at + road[0].w < x - 1.4) road.shift();
+                for (const o of road) { if (x < o.at || x > o.at + o.w || o.done || blade < 0.6) continue; if (o.rock) { o.done = true; a.miss(); } else if ((o.left -= dt * 9) <= 0) { o.done = true; a.hit(); } }
+            },
+            draw(b) {
+                more(); b.box(0, 0.62, 2, 0.7, '#7a5a3a');
+                for (const o of road) { const c = o.at + o.w / 2 - x; if (o.rock) b.poly([[c - 0.09, 0.27], [c - 0.05, 0.1], [c + 0.05, 0.08], [c + 0.1, 0.27]], '#c9c2b4'); else if (!o.done) b.poly([[c - o.w / 2, 0.27], [c, 0.27 - 0.17 * Math.max(0.3, o.left)], [c + o.w / 2, 0.27]], '#a87c4a'); }
+                const y = blade * 0.1; b.poly([[-0.3, 0.02 + y], [0.02, 0.1 + y], [0, 0.18 + y], [-0.32, 0.18 + y]], GOLD); b.line(-0.3, 0.03 + y, -0.62, -0.28, INK, 0.03);
+                for (let i = 0; i < 4; i++) { const m = 0.35 + (i % 2) * 0.3 + (i > 1 ? 0.06 : 0), up = i > 1 ? -0.1 : 0, k = Math.sin(x * 14 + i * 2) * 0.05; b.box(m, 0.0 + up, 0.22, 0.12, '#b59a7c'); b.circle(m + 0.14, -0.07 + up, 0.05, '#b59a7c'); b.line(m + 0.13, -0.1 + up, m + 0.12, -0.2 + up, '#b59a7c', 0.022); b.line(m - 0.07, 0.05 + up, m - 0.07 + k, 0.24 + up, '#b59a7c', 0.025); b.line(m + 0.07, 0.05 + up, m + 0.07 - k, 0.24 + up, '#b59a7c', 0.025); }
+            }
+        };
+    } },
+
+    college: { button: 'Join the club', rule: 'Tap to win a student over. Put two beside a rival to flip him.', need: 1, won: 'The White Stars have the votes. Nobody can say how.', make: a => {
+        const n = 5, cell = Array(n * n).fill(0);
+        let turn = 1, wait = 0;
+        const near = i => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => [i % n + x, Math.floor(i / n) + y]).filter(([x, y]) => x >= 0 && y >= 0 && x < n && y < n).map(([x, y]) => x + y * n);
+        const flips = (i, who) => near(i).filter(j => cell[j] === -who && near(j).filter(k => cell[k] === who || k === i).length >= 2);
+        const put = (i, who) => { const f = flips(i, who); cell[i] = who; f.forEach(j => { cell[j] = who; }); };
+        const over = () => { if (cell.includes(0)) return false; if (cell.filter(c => c > 0).length > n * n / 2) a.hit(); else a.lose(); return true; };
+        return {
+            step(dt) { if (turn > 0 || (wait -= dt) > 0) return; const free = cell.map((c, i) => (c ? -1 : i)).filter(i => i >= 0); if (free.length) put(Math.random() < 0.5 ? pick(free) : free.sort((x, y) => flips(y, -1).length - flips(x, -1).length)[0], -1); turn = 1; over(); },
+            tap(x, y) { if (turn < 0) return; const c = Math.floor((x + 0.95) / 0.38), r = Math.floor((y + 0.95) / 0.38), i = c + r * n; if (c < 0 || r < 0 || c >= n || r >= n || cell[i]) return; put(i, 1); if (!over()) { turn = -1; wait = 0.4; } },
+            draw(b) { cell.forEach((c, i) => { const x = (i % n - 2) * 0.38, y = (Math.floor(i / n) - 2) * 0.38; b.box(x, y, 0.35, 0.35, c > 0 ? '#2f4a6b' : c < 0 ? '#b8a888' : 'rgba(255,248,230,0.1)'); if (c) b.shape(4, x, y, 0.1, c > 0 ? INK : '#1a1215'); else b.circle(x, y, 0.045, DIM); }); }
+        };
+    } },
+
+    courting: { button: 'Go courting', rule: 'Drag to bring her flowers. Stay out of her father\'s lamp.', need: 6, won: 'She likes you. Her father has lent the new Ford to the other fellow.', make: a => {
+        const me = { x: 0, y: 0.8 };
+        let turn = 0.5, way = 1, wait = 2, safe = 1.2, spot;
+        const deal = () => { do { const q = Math.random() * TAU, r = 0.45 + Math.random() * 0.42; spot = { x: Math.cos(q) * r, y: Math.sin(q) * r }; } while (Math.hypot(spot.x - me.x, spot.y - me.y) < 0.6); };
+        deal();
+        const lit = () => Math.hypot(me.x, me.y) > 0.16 && Math.abs(Math.atan2(Math.sin(Math.atan2(me.y, me.x) - turn), Math.cos(Math.atan2(me.y, me.x) - turn))) < 0.3;
+        return {
+            step(dt) {
+                const dx = a.p.x - me.x, dy = a.p.y - me.y, d = Math.hypot(dx, dy) || 1, go = Math.min(d, dt * 1.05); me.x += dx / d * go; me.y += dy / d * go;
+                turn += way * dt * (0.85 + a.score * 0.07); safe -= dt;
+                if ((wait -= dt) <= 0) { wait = 1.6 + Math.random() * 2.6; way = -way; }
+                if (safe <= 0 && lit()) { a.miss(); safe = 1.3; }
+                if (Math.hypot(spot.x - me.x, spot.y - me.y) < 0.13) { a.hit(); deal(); }
+            },
+            draw(b, g) { g.fillStyle = 'rgba(255,226,140,0.34)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 1.35, turn - 0.3, turn + 0.3); g.closePath(); g.fill(); b.box(0, 0.02, 0.22, 0.2, '#8a6a43'); b.poly([[-0.16, -0.07], [0, -0.22], [0.16, -0.07]], '#5b3b21'); b.circle(0, 0.02, 0.05, '#ffe28c'); b.flower(spot.x, spot.y, 0.1, '#e8a0c0'); b.circle(me.x, me.y, 0.075, safe > 0 ? DIM : INK); b.box(me.x, me.y - 0.08, 0.2, 0.025, '#d8c7a0'); b.box(me.x, me.y - 0.115, 0.1, 0.06, '#d8c7a0'); }
+        };
+    }, drag: true },
+
+    little: { button: 'Work the room', rule: 'Drag to shake every hand. Dodge the talkers.', need: 16, won: 'Mister Speaker. It is a very small congress.', make: a => {
+        const me = { x: 0, y: 0 }, folk = Array.from({ length: 16 }, (_, i) => ({ x: Math.random() * 1.7 - 0.85, y: Math.random() * 1.7 - 0.85, vx: Math.random() * 0.24 - 0.12, vy: Math.random() * 0.24 - 0.12, shake: 0 }));
+        const bores = [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9]].map(([x, y]) => ({ x, y }));
+        let safe = 1;
+        return {
+            step(dt) {
+                const dx = a.p.x - me.x, dy = a.p.y - me.y, d = Math.hypot(dx, dy) || 1, go = Math.min(d, dt * 1.25); me.x += dx / d * go; me.y += dy / d * go; safe -= dt;
+                for (const o of folk) { o.x += o.vx * dt; o.y += o.vy * dt; if (Math.abs(o.x) > 0.9) o.vx = -Math.sign(o.x) * Math.abs(o.vx); if (Math.abs(o.y) > 0.9) o.vy = -Math.sign(o.y) * Math.abs(o.vy); if (!o.done && Math.hypot(o.x - me.x, o.y - me.y) < 0.16 && (o.shake += dt * 4) >= 1) { o.done = true; a.hit(); } }
+                bores.forEach((o, i) => { const q = me.x - o.x + Math.sin(i * 2) * 0.1, w = me.y - o.y + Math.cos(i * 2) * 0.1, l = Math.hypot(q, w) || 1, v = 0.2 + i * 0.05 + a.score * 0.006; o.x += q / l * v * dt; o.y += w / l * v * dt; if (safe <= 0 && Math.hypot(me.x - o.x, me.y - o.y) < 0.15) { a.miss(); safe = 1.4; } if (safe > 0.9) { o.x -= q / l * dt * 1.4; o.y -= w / l * dt * 1.4; } });
+            },
+            draw(b) { for (const o of folk) { b.circle(o.x, o.y, 0.07, o.done ? GOLD : '#7f94a8'); if (o.done) b.shape(4, o.x, o.y, 0.03, '#5a4128'); else if (o.shake) b.circle(o.x, o.y, 0.1, GOLD, 0.02); } for (const o of bores) { b.circle(o.x, o.y, 0.09, RED); for (let i = 0; i < 3; i++) b.box(o.x + 0.17, o.y - 0.13 + i * 0.045, 0.13 - (i % 2) * 0.04, 0.02, RED); } b.circle(me.x, me.y, 0.09, safe > 0 ? DIM : INK); b.box(me.x, me.y - 0.09, 0.24, 0.03, '#d8c7a0'); b.box(me.x, me.y - 0.13, 0.12, 0.07, '#d8c7a0'); }
+        };
+    }, drag: true },
+
+    early: { button: 'Count votes', rule: 'They want numbers. Stall, then tap to give up one box. Last until midnight.', need: 10, won: 'You reported last. That is the whole trick.', make: a => {
+        let boxes = 8, push = 0, clock = 0, theirs = 0;
+        return {
+            step(dt) { push += dt / 3.7; clock += dt; if (clock > (a.score + 1) * 3) a.hit(); if (push >= 1) { a.miss(); push = 0; theirs++; } },
+            tap() { if (boxes > 0 && push > 0.08) { boxes--; push = 0; } },
+            draw(b) { b.circle(0, -0.52, 0.3, INK, 0.035); const q = clamp(clock / 30, 0, 1) * TAU - Math.PI / 2 - TAU * 0.0; b.line(0, -0.52, Math.cos(q) * 0.23, -0.52 + Math.sin(q) * 0.23, GOLD, 0.035); b.circle(0, -0.82, 0.03, RED); b.box(0, 0.1, 1.7, 0.2, DIM); b.box(-0.85 + push * 0.85, 0.1, push * 1.7, 0.2, push > 0.78 ? RED : GOLD); b.text(push > 0.78 ? 'Tell them something' : 'Dallas is calling', 0, 0.1, 0.12, push > 0.45 ? '#1a1215' : INK); for (let i = 0; i < 8; i++) { const x = (i - 3.5) * 0.23; b.box(x, 0.55, 0.19, 0.24, i < boxes ? '#8a6a43' : 'rgba(255,248,230,0.08)'); if (i < boxes) b.box(x, 0.46, 0.1, 0.02, '#120c06'); } b.text(boxes ? 'Boxes left' : 'Nothing left to report', 0, 0.82, 0.12); }
+        };
+    } },
+
+    phones: { button: 'Answer the phones', rule: 'Hold a phone to keep it sweet. Headlights? Let go of everything.', need: 10, won: 'You kept every story straight. Lady Bird knew anyway.', make: a => {
+        const lines = [[-0.48, -0.36], [0.48, -0.36], [-0.48, 0.36], [0.48, 0.36]].map(([x, y], i) => ({ x, y, left: 1 - i * 0.12, rate: 0.085 + i * 0.012 }));
+        let t = 0, car = 6, held = 0;
+        return {
+            step(dt) {
+                t += dt; car -= dt; if (t > (a.score + 1) * 3.2) a.hit();
+                const home = car < 0;
+                if (car < -1.6) { car = 5 + Math.random() * 3.5; held = 0; }
+                if (home && a.down && car < -0.3 && !held) { held = 1; a.miss(); }
+                for (const o of lines) { if (!home) o.left -= o.rate * dt * (1 + a.score * 0.05); if (a.down && Math.hypot(o.x - a.p.x, o.y - a.p.y) < 0.36) o.left = Math.min(1, o.left + dt * 0.85); if (o.left <= 0) { a.miss(); o.left = 0.6; } }
+            },
+            draw(b, g) {
+                for (const o of lines) { const ring = o.left < 0.35 ? Math.sin(t * 40) * 0.02 : 0; b.arc(o.x, o.y, 0.3, -Math.PI / 2, -Math.PI / 2 + TAU * o.left, o.left < 0.35 ? RED : GREEN, 0.045); b.box(o.x, o.y + 0.07, 0.24, 0.13, '#e0d4c0'); b.circle(o.x, o.y + 0.07, 0.05, '#7a2f3a'); b.box(o.x + ring, o.y - 0.06, 0.34, 0.055, '#e0d4c0'); b.box(o.x - 0.14 + ring, o.y - 0.03, 0.07, 0.07, '#e0d4c0'); b.box(o.x + 0.14 + ring, o.y - 0.03, 0.07, 0.07, '#e0d4c0'); }
+                if (car < 1.1) { const v = clamp(1.1 - car, 0, 1); g.fillStyle = `rgba(255,240,180,${car < 0 ? 0.5 : v * 0.3})`; g.fillRect(-1, -1, 2, 2); b.circle(-0.22, 0, 0.06 + v * 0.07, '#fffbe0'); b.circle(0.22, 0, 0.06 + v * 0.07, '#fffbe0'); b.text(car < 0 ? 'Hands off' : 'A car', 0, -0.82, 0.16, '#1a1215'); }
+            }
+        };
+    } },
+
+    rolls: { button: 'Fill in the rolls', rule: 'Tap the names in alphabetical order. Hurry.', need: 5, won: 'Two hundred neat names. Suspiciously neat.', make: a => {
+        const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+        let names, order, at, left;
+        const deal = () => { names = shuffle(A).slice(0, 6); order = [...names].sort(); at = 0; left = 11 - a.score * 0.9; };
+        deal();
+        return {
+            step(dt) { if ((left -= dt) <= 0) { a.miss(); deal(); } },
+            tap(x, y) { const c = Math.floor((x + 0.93) / 0.62), r = y < -0.05 ? 0 : 1, i = c + r * 3; if (c < 0 || c > 2 || y > 0.72 || y < -0.85) return; const k = order.indexOf(names[i]); if (k < at) return; if (k > at) { a.miss(); deal(); } else if (++at === 6) { a.hit(); deal(); } },
+            draw(b) { names.forEach((q, i) => { const x = (i % 3 - 1) * 0.62, y = i < 3 ? -0.45 : 0.32, done = order.indexOf(q) < at; b.box(x, y, 0.56, 0.68, done ? '#4a4030' : '#f6edd4'); b.text(q, x, y - 0.04, 0.4, done ? '#8a7a58' : '#26324a'); b.line(x - 0.2, y + 0.22, x + 0.2, y + 0.22, '#b9ad90', 0.015); if (done) b.line(x - 0.18, y + 0.17, x + 0.18, y + 0.1, '#7f94d8', 0.03); }); b.line(-0.9, 0.86, -0.9 + 1.8 * clamp(left / 11, 0, 1), 0.86, GOLD, 0.04); }
+        };
+    } },
+
+    whip: { button: 'Count heads', rule: 'See what each senator wants. Tap the match.', need: 18, won: 'Seventy one to twenty nine. The bill can come to a vote.', make: a => {
+        const paints = [INK, GOLD, RED, GREEN, '#6b9ad8', '#c88ad8'];
+        let want, offers, left, tint;
+        const deal = () => { offers = shuffle([0, 1, 2, 3, 4, 5]).slice(0, 3); want = pick(offers); left = 1; tint = [0, 1, 2, 3].map(() => pick(paints)); };
+        deal();
+        return {
+            step(dt) { if ((left -= dt / (3.4 - a.score * 0.08)) <= 0) { a.miss(); deal(); } },
+            tap(x, y) { if (y < 0.2) return; const i = clamp(Math.floor((x + 0.93) / 0.62), 0, 2); if (offers[i] === want) a.hit(); else a.miss(); deal(); },
+            draw(b) { b.box(0, -0.12, 0.62, 0.34, '#2b2f3c'); b.circle(0, -0.48, 0.2, '#d8b898'); b.circle(-0.07, -0.5, 0.025, '#1a1215'); b.circle(0.07, -0.5, 0.025, '#1a1215'); b.line(-0.06, -0.39, 0.06, -0.39, '#1a1215', 0.02); b.circle(0.55, -0.62, 0.25, 'rgba(255,248,230,0.16)'); b.circle(0.29, -0.5, 0.04, 'rgba(255,248,230,0.16)'); b.shape(want, 0.55, -0.62, 0.13, tint[3]); offers.forEach((o, i) => { b.box((i - 1) * 0.62, 0.56, 0.56, 0.56, 'rgba(255,248,230,0.12)'); b.shape(o, (i - 1) * 0.62, 0.56, 0.15, tint[i]); }); b.line(-0.9, 0.95, -0.9 + 1.8 * Math.max(0, left), 0.95, GOLD, 0.03); }
+        };
+    } },
+
+    // ===== Contests with the characters =====
     samjr: { button: 'Face him', rule: 'Tap the bottles before they land.', need: 12, won: 'The table is clear. For tonight.', make: swat({ falling: true, every: 0.95, drawBad: (b, o) => { b.box(o.x, o.y, 0.17, 0.27, '#c97a2a'); b.box(o.x, o.y - 0.2, 0.07, 0.16, '#c97a2a'); b.box(o.x, o.y + 0.02, 0.17, 0.11, INK); } }) },
 
     rebekah: { button: 'Face her', rule: 'Watch the order. Say it back.', need: 3, won: 'She nods. You may leave the table.', make: a => {
@@ -349,6 +491,7 @@ export function startBattle(id, { root, onHit, onMiss, onWin, onDone }) {
         a = { score: 0, lives: LIVES, p: { x: 0, y: 0.3 }, down: false, flash: 0, sting: 0, nudged: false,
             hit() { if (state !== 'play') return; a.score++; a.flash = 0.25; onHit(a.score / rules.need); if (a.score >= rules.need) finish(true); },
             miss() { if (state !== 'play') return; a.lives--; a.sting = 0.3; onMiss(); if (a.lives <= 0) finish(false); },
+            lose() { if (state !== 'play') return; a.lives = 1; a.miss(); }, // over at once
             nudge() { a.nudged = true; a.sting = 0.2; } };
         game = rules.make(a);
         state = 'ready';
