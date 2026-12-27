@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Robert F. Kennedy</title>
+<rect width="330" height="334" fill="#6a4a7a"/>
+<g fill="#7b5a8c"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
+<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#3a4354"/>
+<path d="M138 205V262Q165 288 192 262V205Z" fill="#c4825a"/>
+<path d="M135 252L165 286L195 252L207 268L179 334H151L123 268Z" fill="#fbf6ea"/><path d="M134 250L164 285L143 304L119 266ZM196 250L166 285L187 304L211 266Z" fill="#fffdf6" stroke="#cfc6b4" stroke-width="1.5"/><path d="M155 284H175L172 298L180 334H150L158 298Z" fill="#6a2430"/><path d="M121 262L149 334H85L99 300L87 292ZM209 262L181 334H245L231 300L243 292Z" fill="#2a3140"/>
+<ellipse cx="108.4" cy="156" rx="12.35" ry="22.549999999999997" fill="#e8b48a"/><path d="M106.1 145q-5.75 9 2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
+<ellipse cx="221.6" cy="156" rx="12.35" ry="22.549999999999997" fill="#c4825a"/><path d="M223.9 145q5.75 9 -2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
+<clipPath id="f"><path d="M115 122C115 97 139.0 80 165 80C191.0 80 215 97 215 122L217 156C217 176 208 196 201 208C190.2 232 179.4 238 165 238C150.6 238 139.8 232 129 208C122 196 113 176 113 156Z"/></clipPath><path d="M115 122C115 97 139.0 80 165 80C191.0 80 215 97 215 122L217 156C217 176 208 196 201 208C190.2 232 179.4 238 165 238C150.6 238 139.8 232 129 208C122 196 113 176 113 156Z" fill="#e8b48a"/><g clip-path="url(#f)">
+<path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#c4825a" opacity=".75"/>
+</g>
+<path d="M130 146Q142 137.84 154 146Q142 151.28 130 146Z" fill="#fffaf0"/><circle cx="142" cy="145" r="5.4" fill="#4a86b0"/><circle cx="142" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M129 147Q142 136.4 155 147" fill="none" stroke="#2a1d1a" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M156 136Q142 130 126 134" fill="none" stroke="#7a5230" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M176 146Q188 137.84 200 146Q188 151.28 176 146Z" fill="#fffaf0"/><circle cx="188" cy="145" r="5.4" fill="#4a86b0"/><circle cx="188" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M175 147Q188 136.4 201 147" fill="none" stroke="#2a1d1a" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M174 136Q188 130 204 134" fill="none" stroke="#7a5230" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M169 142C172 160 175 174 176 184Q174 191 168 190Q165 194 161 190Q156 191 155 184" fill="none" stroke="#2a1d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M142 204Q165 210 188 204Q165 221.6 142 204Z" fill="#fffdf6" stroke="#2a1d1a" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M150 184Q133 196 134 212" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/><path d="M180 184Q197 196 196 212" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M112 150C103 118 111 92 129 84C121 104 122 126 117 150ZM218 150C227 118 219 92 201 84C209 104 208 126 213 150Z" fill="#7a5230"/><path d="M108 132C94 80 120 44 170 44C218 42 240 80 222 132C220 114 214 106 206 102C202 110 190 114 182 124C178 112 170 108 162 106C152 114 140 116 128 110C120 114 112 120 108 132Z" fill="#7a5230"/><path d="M150 58C176 66 188 88 184 116M172 56C196 64 208 82 206 100M132 68C146 78 152 92 150 108" fill="none" stroke="#a5764a" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

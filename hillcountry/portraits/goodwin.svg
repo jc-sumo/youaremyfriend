@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Doris Kearns Goodwin</title>
+<rect width="330" height="334" fill="#7d3f57"/>
+<g fill="#8f4e67"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
+<path d="M92 206C74 110 104 44 165 44C226 44 256 110 238 206C234 226 214 226 204 214H126C116 226 96 226 92 206Z" fill="#7a4a2c"/>
+<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#2f6f73"/>
+<path d="M138 205V262Q165 288 192 262V205Z" fill="#c98f6b"/>
+<path d="M37 334C40 285 95 272 132 258H198C235 272 290 285 293 334Z" fill="#2f6f73"/><path d="M130 246H200V268Q165 284 130 268Z" fill="#3b858a"/>
+<clipPath id="f"><path d="M116 114C116 89 139.52 72 165 72C190.48 72 214 89 214 114L217 156C217 176 208 186 201 198C190.2 222 179.4 228 165 228C150.6 228 139.8 222 129 198C122 186 113 176 113 156Z"/></clipPath><path d="M116 114C116 89 139.52 72 165 72C190.48 72 214 89 214 114L217 156C217 176 208 186 201 198C190.2 222 179.4 228 165 228C150.6 228 139.8 222 129 198C122 186 113 176 113 156Z" fill="#e9bf9b"/><g clip-path="url(#f)">
+<path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#c98f6b" opacity=".75"/>
+</g>
+<path d="M130 146Q142 134.1 154 146Q142 153.7 130 146Z" fill="#fffaf0"/><circle cx="142" cy="145" r="5.4" fill="#4a6a5a"/><circle cx="142" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M129 147Q142 132 155 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M156 130Q142 123 126 131" fill="none" stroke="#7a4a2c" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M176 146Q188 134.1 200 146Q188 153.7 176 146Z" fill="#fffaf0"/><circle cx="188" cy="145" r="5.4" fill="#4a6a5a"/><circle cx="188" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M175 147Q188 132 201 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M174 130Q188 123 204 131" fill="none" stroke="#7a4a2c" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M169 142C172 160 174 169 175 179Q173 186 168 185Q165 189 161 185Q157 186 156 179" fill="none" stroke="#2a1d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M140 201Q165 207 190 201Q165 221.2 140 201Z" fill="#fffdf6" stroke="#b04a4a" stroke-width="3.4" stroke-linejoin="round"/>
+<path d="M108 176C94 108 118 62 168 60C220 60 238 110 222 176C220 146 216 126 206 112C180 114 154 110 134 110C122 122 112 142 108 176Z" fill="#7a4a2c"/><path d="M116 96C130 74 160 66 190 74M100 160C100 140 104 124 110 112M230 160C230 140 226 124 220 112" fill="none" stroke="#a56f48" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Walter Cronkite</title>
+<rect width="330" height="334" fill="#3f5f7a"/>
+<g fill="#4c6e8b"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
+<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#3a3630"/>
+<path d="M138 205V262Q165 288 192 262V205Z" fill="#c98f6b"/>
+<path d="M135 252L165 286L195 252L207 268L179 334H151L123 268Z" fill="#fbf6ea"/><path d="M134 250L164 285L143 304L119 266ZM196 250L166 285L187 304L211 266Z" fill="#fffdf6" stroke="#cfc6b4" stroke-width="1.5"/><path d="M155 284H175L172 298L180 334H150L158 298Z" fill="#7a2a30"/><path d="M121 262L149 334H85L99 300L87 292ZM209 262L181 334H245L231 300L243 292Z" fill="#292620"/>
+<ellipse cx="102.8" cy="156" rx="11.450000000000001" ry="20.85" fill="#e9bf9b"/><path d="M100.7 145q-5.25 9 2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
+<ellipse cx="227.2" cy="156" rx="11.450000000000001" ry="20.85" fill="#c98f6b"/><path d="M229.3 145q5.25 9 -2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
+<clipPath id="f"><path d="M111 116C111 91 136.92 74 165 74C193.08 74 219 91 219 116L223 156C223 176 218 198 211 210C197.2 234 183.4 240 165 240C146.6 240 132.8 234 119 210C112 198 107 176 107 156Z"/></clipPath><path d="M111 116C111 91 136.92 74 165 74C193.08 74 219 91 219 116L223 156C223 176 218 198 211 210C197.2 234 183.4 240 165 240C146.6 240 132.8 234 119 210C112 198 107 176 107 156Z" fill="#e9bf9b"/><g clip-path="url(#f)">
+<path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#c98f6b" opacity=".75"/>
+</g>
+<path d="M130 146Q142 137.5 154 146Q142 151.5 130 146Z" fill="#fffaf0"/><circle cx="142" cy="145" r="5.4" fill="#4a3324"/><circle cx="142" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M129 147Q142 136 155 147" fill="none" stroke="#2a1d1a" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M132 156q10 6 20 0" fill="none" stroke="#2a1d1a" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+<path d="M156 131Q142 124 126 131" fill="none" stroke="#5a5550" stroke-width="7" stroke-linecap="round"/>
+<path d="M176 146Q188 137.5 200 146Q188 151.5 176 146Z" fill="#fffaf0"/><circle cx="188" cy="145" r="5.4" fill="#4a3324"/><circle cx="188" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M175 147Q188 136 201 147" fill="none" stroke="#2a1d1a" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M178 156q10 6 20 0" fill="none" stroke="#2a1d1a" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+<path d="M174 131Q188 124 204 131" fill="none" stroke="#5a5550" stroke-width="7" stroke-linecap="round"/>
+<path d="M169 142C172 160 177 173 178 183Q176 190 168 189Q165 193 161 189Q154 190 153 183" fill="none" stroke="#2a1d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M145 213Q165 215 185 212" fill="none" stroke="#2a1d1a" stroke-width="3" stroke-linecap="round"/><path d="M157 223q8 4 16 0" fill="none" stroke="#2a1d1a" stroke-opacity=".4" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M150 183Q136 195 137 219" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/><path d="M180 183Q194 195 193 219" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M137 108q28 -6 56 0" fill="none" stroke="#2a1d1a" stroke-opacity=".32" stroke-width="2" stroke-linecap="round"/>
+<path d="M106 150C97 118 105 92 123 84C115 104 116 126 111 150ZM224 150C233 118 225 92 207 84C215 104 214 126 219 150Z" fill="#8f8a84"/><path d="M108 114C100 74 130 50 172 50C212 50 234 78 222 114C216 98 210 92 200 90C176 96 148 92 134 80C124 88 114 100 108 114Z" fill="#8f8a84"/><path d="M136 78C158 62 190 60 212 74" fill="none" stroke="#b5b0a8" stroke-width="3.4" stroke-linecap="round"/><path d="M165 197C152 192 142 197 137 208C148 205 158 207 165 203C172 207 182 205 193 208C188 197 178 192 165 197Z" fill="#7a746e"/>
+</svg>

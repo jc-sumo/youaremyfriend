@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Robert McNamara</title>
+<rect width="330" height="334" fill="#4a4f57"/>
+<g fill="#585e67"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
+<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#2a2d34"/>
+<path d="M138 205V262Q165 288 192 262V205Z" fill="#c98f6b"/>
+<path d="M135 252L165 286L195 252L207 268L179 334H151L123 268Z" fill="#fbf6ea"/><path d="M134 250L164 285L143 304L119 266ZM196 250L166 285L187 304L211 266Z" fill="#fffdf6" stroke="#cfc6b4" stroke-width="1.5"/><path d="M155 284H175L172 298L180 334H150L158 298Z" fill="#54606e"/><path d="M121 262L149 334H85L99 300L87 292ZM209 262L181 334H245L231 300L243 292Z" fill="#1b1d22"/>
+<ellipse cx="105.8" cy="156" rx="11.450000000000001" ry="20.85" fill="#e9bf9b"/><path d="M103.7 145q-5.25 9 2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
+<ellipse cx="224.2" cy="156" rx="11.450000000000001" ry="20.85" fill="#c98f6b"/><path d="M226.3 145q5.25 9 -2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
+<clipPath id="f"><path d="M113 112C113 87 137.96 70 165 70C192.04 70 217 87 217 112L220 156C220 176 214 198 207 210C194.4 234 181.8 240 165 240C148.2 240 135.6 234 123 210C116 198 110 176 110 156Z"/></clipPath><path d="M113 112C113 87 137.96 70 165 70C192.04 70 217 87 217 112L220 156C220 176 214 198 207 210C194.4 234 181.8 240 165 240C148.2 240 135.6 234 123 210C116 198 110 176 110 156Z" fill="#e9bf9b"/><g clip-path="url(#f)">
+<path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#c98f6b" opacity=".75"/>
+</g>
+<path d="M130 146Q142 137.84 154 146Q142 151.28 130 146Z" fill="#fffaf0"/><circle cx="142" cy="145" r="5.4" fill="#4a3324"/><circle cx="142" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M129 147Q142 136.4 155 147" fill="none" stroke="#2a1d1a" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M156 132Q142 126 126 131" fill="none" stroke="#2a2420" stroke-width="5" stroke-linecap="round"/>
+<path d="M176 146Q188 137.84 200 146Q188 151.28 176 146Z" fill="#fffaf0"/><circle cx="188" cy="145" r="5.4" fill="#4a3324"/><circle cx="188" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M175 147Q188 136.4 201 147" fill="none" stroke="#2a1d1a" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M174 132Q188 126 204 131" fill="none" stroke="#2a2420" stroke-width="5" stroke-linecap="round"/>
+<path d="M169 142C172 160 176 174 177 184Q175 191 168 190Q165 194 161 190Q155 191 154 184" fill="none" stroke="#2a1d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M146 211Q165 211 184 210" fill="none" stroke="#2a1d1a" stroke-width="3" stroke-linecap="round"/><path d="M157 221q8 4 16 0" fill="none" stroke="#2a1d1a" stroke-opacity=".4" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M150 184Q137 196 138 217" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/><path d="M180 184Q193 196 192 217" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M137 106q28 -6 56 0" fill="none" stroke="#2a1d1a" stroke-opacity=".32" stroke-width="2" stroke-linecap="round"/>
+<path d="M109 150C100 118 108 92 126 84C118 104 119 126 114 150ZM221 150C230 118 222 92 204 84C212 104 211 126 216 150Z" fill="#2a2420"/><path d="M110 108C104 68 132 50 160 52L164 78C142 80 122 88 110 108ZM220 108C226 68 198 50 162 52L164 78C188 80 208 88 220 108Z" fill="#2a2420"/><path d="M160 58C140 60 124 70 116 88M168 58C190 60 206 70 214 88" fill="none" stroke="#5a504a" stroke-width="3" stroke-linecap="round"/><g fill="#fff" fill-opacity=".16" stroke="#aab2ba" stroke-width="2.8"><rect x="123" y="134" width="36" height="28" rx="18" ry="14"/><rect x="171" y="134" width="36" height="28" rx="18" ry="14"/><path d="M159 146Q165 140 171 146M123 145L107 142M207 145L223 142" fill="none"/></g>
+</svg>

@@ -1,6 +1,6 @@
 // The side characters, as animals, insects and angels (the angels follow Ezekiel and Isaiah).
-// Each one holds a picture frame. If photos/<id>.jpg exists it is shown in the frame,
-// otherwise the frame shows the character's emblem. The ids are listed in story.js.
+// Each one holds a picture frame. It shows photos/<id>.jpg if you have added one, then the
+// drawing in portraits/<id>.svg, then the character's emblem. The ids are listed in story.js.
 import * as T from './three.min.js';
 
 const TAU = Math.PI * 2;
@@ -215,7 +215,7 @@ export function makeCreature(p, { Kit, GEO, sway, paint, beagle, HAT, base }) {
             glow.position.set(0, 1.95, -0.2);
             moves.push(t => { glow.scale.setScalar(1 + Math.sin(t * 3) * 0.12); });
             plumes('#dbe6ee', 1.1, 2.3, -0.5, 0.4, 1.3, { count: 5 });
-            frameY = 1.9; frameZ = 0.12; frameSize = 0.8;
+            frameY = 1.9; frameZ = 1.15; frameSize = 0.8; // in front of the turning wheels
         },
         hornet() { // RFK
             const k = kit(), y = 2.6;
@@ -354,9 +354,18 @@ export function makeCreature(p, { Kit, GEO, sway, paint, beagle, HAT, base }) {
     it.animate = t => {
         if (!asked) { // look for a photo the first time you come near
             asked = true;
-            const image = new Image();
-            image.onload = () => { photo = image; draw(face.image.getContext('2d'), 400, 540); face.needsUpdate = true; };
-            image.src = base + 'photos/' + p.id + '.jpg';
+            const load = (file, better) => {
+                const image = new Image();
+                image.onload = () => {
+                    if (!better && photo) return; // a real photo got here first
+                    photo = image;
+                    draw(face.image.getContext('2d'), 400, 540);
+                    face.needsUpdate = true;
+                };
+                image.src = base + file;
+            };
+            if (!['gossip', 'revival', 'dogs'].includes(p.id)) load('portraits/' + p.id + '.svg', false);
+            load('photos/' + p.id + '.jpg', true);
         }
         for (const move of moves) move(t);
     };

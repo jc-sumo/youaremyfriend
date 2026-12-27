@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Lady Bird Johnson</title>
+<rect width="330" height="334" fill="#f0b24a"/>
+<g fill="#f6c265"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
+<path d="M92 160C66 84 104 26 165 26C226 26 264 84 238 160C236 182 220 186 212 176H118C110 186 94 182 92 160Z" fill="#2a1d18"/>
+<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#c8443a"/>
+<path d="M138 205V262Q165 288 192 262V205Z" fill="#c98f6b"/>
+<path d="M37 334C40 285 95 272 128 256C142 284 188 284 202 256C235 272 290 285 293 334Z" fill="#c8443a"/><g fill="#fffaf0" stroke="#cbbfa8"><circle cx="131" cy="254" r="6"/><circle cx="138" cy="264" r="6"/><circle cx="147" cy="272" r="6"/><circle cx="158" cy="277" r="6"/><circle cx="170" cy="277" r="6"/><circle cx="182" cy="272" r="6"/><circle cx="191" cy="264" r="6"/><circle cx="198" cy="254" r="6"/></g>
+<clipPath id="f"><path d="M116 114C116 89 139.52 72 165 72C190.48 72 214 89 214 114L217 156C217 176 207 190 200 202C189.5 226 179.0 232 165 232C151.0 232 140.5 226 130 202C123 190 113 176 113 156Z"/></clipPath><path d="M116 114C116 89 139.52 72 165 72C190.48 72 214 89 214 114L217 156C217 176 207 190 200 202C189.5 226 179.0 232 165 232C151.0 232 140.5 226 130 202C123 190 113 176 113 156Z" fill="#e9bf9b"/><g clip-path="url(#f)">
+<path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#c98f6b" opacity=".75"/>
+</g>
+<path d="M130 146Q142 134.1 154 146Q142 153.7 130 146Z" fill="#fffaf0"/><circle cx="142" cy="145" r="5.4" fill="#2a1a14"/><circle cx="142" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M129 147Q142 132 155 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M156 131Q142 121 126 131" fill="none" stroke="#2a1d18" stroke-width="4" stroke-linecap="round"/>
+<path d="M176 146Q188 134.1 200 146Q188 153.7 176 146Z" fill="#fffaf0"/><circle cx="188" cy="145" r="5.4" fill="#2a1a14"/><circle cx="188" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M175 147Q188 132 201 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M174 131Q188 121 204 131" fill="none" stroke="#2a1d18" stroke-width="4" stroke-linecap="round"/>
+<path d="M169 142C172 160 175 173 176 183Q174 190 168 189Q165 193 161 189Q156 190 155 183" fill="none" stroke="#2a1d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M141 205Q165 211 189 205Q165 220.0 141 205Z" fill="#fffdf6" stroke="#b8322a" stroke-width="3.4" stroke-linejoin="round"/>
+<path d="M150 183Q132 195 133 213" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/><path d="M180 183Q198 195 197 213" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M110 164C92 104 116 58 170 56C224 56 240 108 220 164C220 136 212 116 202 104C178 104 150 98 138 86C132 106 114 122 110 164Z" fill="#2a1d18"/><path d="M112 74C136 44 190 38 218 74M104 108C108 84 122 66 142 58" fill="none" stroke="#5a4238" stroke-width="3.4" stroke-linecap="round"/><circle cx="110" cy="176" r="6" fill="#fffaf0"/><circle cx="220" cy="176" r="6" fill="#fffaf0"/>
+</svg>

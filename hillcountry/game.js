@@ -1010,9 +1010,10 @@ const HUD_CSS = `
 .hc-foot button { pointer-events: auto; }
 .hc-words { max-width: 620px; padding: 10px 16px; text-align: center; font-size: clamp(1rem, 4vw, 1.2rem); line-height: 1.4; background: rgba(14, 10, 8, 0.78); border-radius: 4px; }
 .hc-words:empty { display: none; }
-.hc-stick { position: absolute; left: 24px; bottom: calc(128px + env(safe-area-inset-bottom)); width: 136px; height: 136px; border: 2px solid rgba(255, 248, 230, 0.75); border-radius: 50%; background: rgba(20, 14, 10, 0.45); touch-action: none; }
+.hc-stick { position: absolute; left: 24px; bottom: calc(128px + env(safe-area-inset-bottom)); width: 136px; height: 136px; border: 2px solid rgba(255, 248, 230, 0.75); border-radius: 50%; background: rgba(20, 14, 10, 0.16); touch-action: none; }
 .hc-stick::before { content: ''; position: absolute; inset: -22px; border-radius: 50%; } /* forgiving touch area */
-.hc-stick i { position: absolute; left: 39px; top: 39px; width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 248, 230, 0.9); pointer-events: none; }
+.hc-stick i { position: absolute; left: 39px; top: 39px; width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 248, 230, 0.5); pointer-events: none; }
+.hc-stick.held i { background: rgba(255, 248, 230, 0.9); }
 .hc-stick b { position: absolute; width: 0; height: 0; border: 8px solid transparent; pointer-events: none; }
 .hc-stick b:nth-of-type(1) { left: 58px; top: 4px; border-bottom-color: #fff8e6; }
 .hc-stick b:nth-of-type(2) { left: 58px; bottom: 4px; border-top-color: #fff8e6; }
@@ -1142,10 +1143,12 @@ export function start({ root, voice, audio, base, raf, wake }) {
         if (e.pointerId !== stick.id) return;
         Object.assign(stick, { id: null, dx: 0, dy: 0 });
         knob.style.transform = '';
+        pad.classList.remove('held');
     };
     pad.addEventListener('pointerdown', e => {
         if (stick.id !== null) return;
         stick.id = e.pointerId;
+        pad.classList.add('held');
         try { pad.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
         pushPad(e);
     });

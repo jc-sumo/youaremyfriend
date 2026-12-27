@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Lady Bird Taylor, 1934</title>
+<rect width="330" height="334" fill="#c8443a"/>
+<g fill="#d65a4c"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
+<path d="M94 178C78 92 112 48 165 48C218 48 252 92 236 178C232 200 214 204 206 192H124C116 204 98 200 94 178Z" fill="#1f1614"/>
+<path d="M37 334C37 285 95 272 133 256H197C235 272 293 285 293 334Z" fill="#efe6d6"/>
+<path d="M138 205V262Q165 288 192 262V205Z" fill="#c98f6b"/>
+<path d="M37 334C40 285 95 272 134 254C146 276 184 276 196 254C235 272 290 285 293 334Z" fill="#f3e6cc"/><path d="M134 254C140 290 190 290 196 254L212 262C206 306 124 306 118 262Z" fill="#fffaf0"/><path d="M150 292l15 8l15 -8v18l-15 -8l-15 8z" fill="#c8443a"/>
+<clipPath id="f"><path d="M117 114C117 89 140.04 72 165 72C189.96 72 213 89 213 114L215 156C215 176 205 188 198 200C188.1 224 178.2 230 165 230C151.8 230 141.9 224 132 200C125 188 115 176 115 156Z"/></clipPath><path d="M117 114C117 89 140.04 72 165 72C189.96 72 213 89 213 114L215 156C215 176 205 188 198 200C188.1 224 178.2 230 165 230C151.8 230 141.9 224 132 200C125 188 115 176 115 156Z" fill="#e9bf9b"/><g clip-path="url(#f)">
+<path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#c98f6b" opacity=".75"/>
+</g>
+<path d="M130 146Q142 134.1 154 146Q142 153.7 130 146Z" fill="#fffaf0"/><circle cx="142" cy="145" r="5.4" fill="#2a1a14"/><circle cx="142" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M129 147Q142 132 155 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M156 131Q142 121 126 131" fill="none" stroke="#1f1614" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M176 146Q188 134.1 200 146Q188 153.7 176 146Z" fill="#fffaf0"/><circle cx="188" cy="145" r="5.4" fill="#2a1a14"/><circle cx="188" cy="145" r="2.6" fill="#120c0a"/>
+<path d="M175 147Q188 132 201 147" fill="none" stroke="#2a1d1a" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M174 131Q188 121 204 131" fill="none" stroke="#1f1614" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M169 142C172 160 175 173 176 183Q174 190 168 189Q165 193 161 189Q156 190 155 183" fill="none" stroke="#2a1d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M147 208Q158 200 165 204Q172 200 183 208Q165 221 147 208Z" fill="#9c2430"/><path d="M147 208Q165 212 183 208" fill="none" stroke="#2a1d1a" stroke-width="1.8"/>
+<path d="M108 170C96 104 122 62 172 64C222 64 236 112 222 170C220 140 212 118 200 106C176 108 154 100 146 90C140 108 116 122 108 170Z" fill="#1f1614"/><path d="M102 128q10 -14 6 -30M228 128q-10 -14 -6 -30M100 160q12 -8 8 -24M230 160q-12 -8 -8 -24" fill="none" stroke="#4a362e" stroke-width="3"/>
+</svg>

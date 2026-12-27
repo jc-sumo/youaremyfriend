@@ -1,7 +1,8 @@
 # Photos for the maze
 
 Each character holds a picture frame. Put a photo here, named after the character,
-and it appears in the frame. Without one, the frame shows a small emblem.
+and it appears in the frame. It replaces the drawing from
+the `portraits` folder.
 
 The files must be `.jpg`. Portrait shape works best, around 600 pixels wide.
 

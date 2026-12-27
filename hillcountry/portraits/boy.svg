@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 334" width="660" height="668"><title>Lyndon as a boy</title>
+<rect width="330" height="334" fill="#7f9a55"/>
+<g fill="#90ab66"><path d="M165 160L-60 -20L30 -60Z"/><path d="M165 160L110 -60L190 -60Z"/><path d="M165 160L270 -60L390 -10Z"/><path d="M165 160L400 60L400 130Z"/><path d="M165 160L400 200L400 280Z"/><path d="M165 160L-70 60L-70 130Z"/><path d="M165 160L-70 200L-70 280Z"/></g>
+<path d="M61 334C61 285 95 272 133 256H197C235 272 269 285 269 334Z" fill="#8fa6c0"/>
+<path d="M145 205V262Q165 288 185 262V205Z" fill="#c98f6b"/>
+<path d="M124 254L165 284L206 254L214 276L180 296H150L116 276Z" fill="#a9bcd2" stroke="#6b819c" stroke-width="2"/><path d="M165 290V334" stroke="#6b819c" stroke-width="2"/><path d="M96 270L112 334H92L80 276ZM234 270L218 334H238L250 276Z" fill="#5b4634"/><circle cx="165" cy="312" r="3" fill="#fff"/>
+<ellipse cx="106.6" cy="156" rx="16.4" ry="30.200000000000003" fill="#e9bf9b"/><path d="M103.4 145q-8.0 9 2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
+<ellipse cx="223.4" cy="156" rx="16.4" ry="30.200000000000003" fill="#c98f6b"/><path d="M226.6 145q8.0 9 -2 20" fill="none" stroke="#2a1d1a" stroke-opacity=".5" stroke-width="2"/>
+<clipPath id="f"><path d="M113 122C113 97 137.96 80 165 80C192.04 80 217 97 217 122L217 156C217 176 207 182 200 194C189.5 218 179.0 224 165 224C151.0 224 140.5 218 130 194C123 182 113 176 113 156Z"/></clipPath><path d="M113 122C113 97 137.96 80 165 80C192.04 80 217 97 217 122L217 156C217 176 207 182 200 194C189.5 218 179.0 224 165 224C151.0 224 140.5 218 130 194C123 182 113 176 113 156Z" fill="#e9bf9b"/><g clip-path="url(#f)">
+<path d="M181 60C195 110 189 140 195 160C201 190 179 205 183 250H260V60Z" fill="#c98f6b" opacity=".75"/>
+</g>
+<path d="M131 152Q143 140.1 155 152Q143 159.7 131 152Z" fill="#fffaf0"/><circle cx="143" cy="151" r="5.4" fill="#3a2a20"/><circle cx="143" cy="151" r="2.6" fill="#120c0a"/>
+<path d="M130 153Q143 138 156 153" fill="none" stroke="#2a1d1a" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M157 136Q143 131 127 137" fill="none" stroke="#2f221c" stroke-width="4" stroke-linecap="round"/>
+<path d="M175 152Q187 140.1 199 152Q187 159.7 175 152Z" fill="#fffaf0"/><circle cx="187" cy="151" r="5.4" fill="#3a2a20"/><circle cx="187" cy="151" r="2.6" fill="#120c0a"/>
+<path d="M174 153Q187 138 200 153" fill="none" stroke="#2a1d1a" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M173 136Q187 131 203 137" fill="none" stroke="#2f221c" stroke-width="4" stroke-linecap="round"/>
+<path d="M169 148C172 166 174 170 175 180Q173 187 168 186Q165 190 161 186Q157 187 156 180" fill="none" stroke="#2a1d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M148 202Q165 208 182 201" fill="none" stroke="#2a1d1a" stroke-width="3" stroke-linecap="round"/><path d="M157 212q8 4 16 0" fill="none" stroke="#2a1d1a" stroke-opacity=".4" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M110 146C100 92 126 66 166 64C208 62 230 94 220 146C216 124 212 112 206 106C184 114 156 108 142 98C134 108 118 118 110 146Z" fill="#2f221c"/><path d="M196 70q16 -16 26 -8q-12 4 -14 16" fill="#2f221c"/><g fill="#a0583a" opacity=".5"><circle cx="136" cy="176" r="1.8"/><circle cx="143" cy="180" r="1.8"/><circle cx="131" cy="182" r="1.8"/><circle cx="188" cy="178" r="1.8"/><circle cx="196" cy="181" r="1.8"/></g>
+</svg>
