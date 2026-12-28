@@ -4,6 +4,7 @@ import * as T from './three.min.js';
 import { STORY } from './story.js';
 import { makeCreature } from './creatures.js';
 import { startBattle, buttonFor } from './battles.js';
+import { LIGHT, CLOUD, surface, bakeMaze, plant, aim, makeMotes, makeDome, makeFinish } from './look.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -22,43 +23,49 @@ function seeded(a) {
 }
 
 // ===== Building blocks =====
+// A round thing with dents, and a slab of limestone. Matching points move together, so there are no cracks
+function reshape(g, move) {
+    const p = g.attributes.position, v = new T.Vector3(), sum = new Map();
+    for (let i = 0; i < p.count; i++) { move(v.fromBufferAttribute(p, i)); p.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals();
+    const n = g.attributes.normal, key = i => [p.getX(i), p.getY(i), p.getZ(i)].map(q => q.toFixed(3)).join();
+    for (let i = 0; i < p.count; i++) { const k = key(i); if (!sum.has(k)) sum.set(k, new T.Vector3()); sum.get(k).add(v.fromBufferAttribute(n, i)); }
+    for (let i = 0; i < p.count; i++) { v.copy(sum.get(key(i))).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+    return g;
+}
+const ripple = (v, f) => Math.sin(v.x * f + 1) * Math.sin(v.y * f * 1.1 + 2) * Math.sin(v.z * f * 0.9 + 0.5) + 0.5 * Math.sin((v.x + v.y - v.z) * f * 1.7);
+function lumpy(level, much, f) { return reshape(new T.IcosahedronGeometry(0.5, level), v => v.multiplyScalar(1 + much * ripple(v, f * 2))); }
+function rocky() {
+    return reshape(new T.BoxGeometry(1, 1, 1, 6, 3, 6), v => {
+        const round = Math.pow(v.x ** 6 + v.z ** 6 + v.y ** 6, 1 / 6) / Math.max(0.001, Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)));
+        v.multiplyScalar(1 / round * (1 + 0.07 * ripple(v, 7)));
+    });
+}
 const GEO = {
     box: new T.BoxGeometry(1, 1, 1),
-    cyl: new T.CylinderGeometry(0.5, 0.5, 1, 12),
+    cyl: new T.CylinderGeometry(0.5, 0.5, 1, 18),
     tube: new T.CylinderGeometry(0.5, 0.5, 1, 20, 1, true),
-    cone: new T.ConeGeometry(0.5, 1, 8),
-    blob: new T.IcosahedronGeometry(0.5, 1),
-    ball: new T.SphereGeometry(0.5, 18, 12),
-    ring: new T.TorusGeometry(0.5, 0.06, 6, 28),
+    cone: new T.ConeGeometry(0.5, 1, 14),
+    blob: lumpy(2, 0.16, 5),
+    bush: lumpy(1, 0.2, 4),
+    rock: rocky(),
+    ball: new T.SphereGeometry(0.5, 22, 15),
+    ring: new T.TorusGeometry(0.5, 0.06, 8, 36),
     quad: new T.PlaneGeometry(1, 1),
     roof: new T.CylinderGeometry(0.5774, 0.5774, 1, 3).rotateX(Math.PI / 2).rotateZ(Math.PI)
 };
 
-// The maze sways. Every material used in it gets this bend.
-const SWAY = { uTime: { value: 0 }, uBend: { value: 0 } };
-function sway(material) {
-    material.onBeforeCompile = shader => {
-        shader.uniforms.uTime = SWAY.uTime;
-        shader.uniforms.uBend = SWAY.uBend;
-        shader.vertexShader = 'uniform float uTime;\nuniform float uBend;\n' + shader.vertexShader.replace('#include <project_vertex>', `
-            #include <project_vertex>
-            vec4 hc = vec4(transformed, 1.0);
-            #ifdef USE_INSTANCING
-                hc = instanceMatrix * hc;
-            #endif
-            hc = modelMatrix * hc;
-            float hcY = max(hc.y, 0.0) * uBend * 0.12;
-            hc.x += hcY * sin(hc.z * 0.21 + uTime * 0.4);
-            hc.z += hcY * cos(hc.x * 0.19 + uTime * 0.31);
-            mvPosition = viewMatrix * hc;
-            gl_Position = projectionMatrix * mvPosition;`);
-    };
-    return material;
-}
+// The maze sways. Every material used in it gets this bend, and the maze's light with it.
+// look.js has the details.
+const sway = (material, style = {}) => surface(material, { ...style, bend: true });
+const WOOD = { detail: 1.3, bump: 0.2, gloss: 0.25 };             // most things in the maze
+const FLESHY = { detail: 2.1, bump: 0.2, gloss: 0.4, flesh: 0.8 }; // most people in it
+const FIELD = { detail: 0.7, bump: 0.6, gloss: 0 };                // the riverbank
 
 // A Kit collects simple shapes and draws all the matching ones together, which phones like
 class Kit {
-    constructor(bend = false, glow = false) {
+    constructor(bend = false, glow = false, style = bend ? WOOD : FIELD) {
+        this.style = style;
         this.parts = {};
         this.bend = bend;
         this.glow = glow;
@@ -78,9 +85,11 @@ class Kit {
         const group = new T.Group();
         for (const [shape, list] of Object.entries(this.parts)) {
             const options = { side: shape === 'quad' || shape === 'tube' ? T.DoubleSide : T.FrontSide };
-            const material = this.glow ? new T.MeshBasicMaterial(options)
-                : new T.MeshLambertMaterial({ ...options, flatShading: shape !== 'ball' && shape !== 'tube' });
-            const mesh = new T.InstancedMesh(GEO[shape], this.bend ? sway(material) : material, list.length);
+            const material = this.glow ? surface(new T.MeshBasicMaterial(options), { bend: this.bend })
+                : surface(new T.MeshLambertMaterial({ ...options, flatShading: shape === 'roof' }), { ...this.style, bend: this.bend, bevel: shape === 'box' });
+            const mesh = new T.InstancedMesh(GEO[shape], material, list.length);
+            if (!this.bend && !this.glow) mesh.castShadow = mesh.receiveShadow = true;
+            if (this.glow) list.forEach(q => q[1].multiplyScalar(1.12)); // just bright enough to bloom
             list.forEach(([m, c], i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c); });
             group.add(mesh);
         }
@@ -99,6 +108,18 @@ function paint(w, h, draw) {
     texture.anisotropy = 4;
     return texture;
 }
+
+// A round, soft dot of light
+const SPARK = paint(64, 64, g => { const c = g.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 1], [0.18, 0.75], [0.45, 0.2], [1, 0]].forEach(([at, a]) => c.addColorStop(at, `rgba(255,255,255,${a})`)); g.fillStyle = c; g.fillRect(0, 0, 64, 64); });
+// Light with no edges: bright through the middle of the shape, gone at its outline
+const softBeam = strength => new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+    vertexShader: 'varying vec3 n; varying vec3 v; varying float y; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -p.xyz; y = uv.y; gl_Position = projectionMatrix * p; }',
+    fragmentShader: `varying vec3 n; varying vec3 v; varying float y;
+        void main() { float f = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(1.0, 0.78, 0.42) * ${strength.toFixed(2)}, 1.0) * f * f * f * smoothstep(1.0, 0.25, y) * smoothstep(0.0, 0.12, y) * smoothstep(60.0, 12.0, length(v));
+        #include <colorspace_fragment>
+        }`
+});
 
 // ===== Things that float =====
 const HAT = (k, c = '#d8c7a0') => k.add('cyl', c, 0, 0, 0, 1.5, 0.06, 1.2).add('ball', c, 0, 0.2, 0, 0.8, 0.8, 0.7)
@@ -138,7 +159,7 @@ function beagle() {
 }
 
 // ===== The river, before the lights =====
-function buildVista(scene) {
+function buildVista(scene, big) {
     const rnd = seeded(1908);
     const riverX = z => 9 * Math.sin(z * 0.03 + 0.5) + 5 * Math.sin(z * 0.071 + 1) - 6;
     const bumps = (x, z) => Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.06) + 0.5 * Math.sin(x * 0.17 + z * 0.13);
@@ -149,32 +170,41 @@ function buildVista(scene) {
             + bumps(x, z) * 0.45 * smooth(10, 24, d)
             + far * smooth(14, 80, d) * (20 + 13 * Math.sin(x * 0.021 + 2) * Math.cos(z * 0.017) + 5 * bumps(x * 0.5, z * 0.5));
     };
-    scene.fog = new T.Fog('#f2cfa0', 45, 300);
+    scene.fog = new T.Fog('#e8b98a', 45, 330);
 
     const sky = new T.Mesh(new T.SphereGeometry(420, 24, 16), new T.ShaderMaterial({
         side: T.BackSide, depthWrite: false,
         vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: `varying vec3 d;
-            float n(vec2 p) { return sin(p.x) * sin(p.y); }
+            uniform sampler2D hcDetail; uniform float uTime;
+            ${CLOUD}
             void main() {
-                vec3 v = normalize(d);
-                vec3 c = mix(vec3(1.0, 0.83, 0.60), vec3(0.93, 0.72, 0.60), smoothstep(0.02, 0.16, v.y));
-                c = mix(c, vec3(0.42, 0.62, 0.75), smoothstep(0.1, 0.55, v.y));
-                float s = max(dot(v, normalize(vec3(-0.32, 0.17, -1.0))), 0.0);
-                c += vec3(1.0, 0.75, 0.4) * (pow(s, 24.0) * 0.35 + smoothstep(0.9985, 0.9991, s));
-                vec2 p = v.xz / max(v.y, 0.05) * 1.3;
-                float cl = n(p) + 0.5 * n(p * 2.3 + 1.7) + 0.3 * n(p * 5.1 + 0.4);
-                c = mix(c, vec3(1.0, 0.9, 0.78), smoothstep(0.35, 1.2, cl) * 0.55 * smoothstep(0.08, 0.3, v.y));
+                vec3 v = normalize(d), sunAt = normalize(vec3(-0.32, 0.17, -1.0));
+                vec3 c = mix(vec3(1.0, 0.74, 0.44), vec3(0.86, 0.66, 0.58), smoothstep(0.0, 0.2, v.y));
+                c = mix(c, vec3(0.17, 0.33, 0.52), smoothstep(0.08, 0.55, v.y));
+                float s = max(dot(v, sunAt), 0.0);
+                c += vec3(1.0, 0.62, 0.28) * (pow(s, 8.0) * 0.25 + pow(s, 60.0) * 0.5 + smoothstep(0.9985, 0.9991, s) * 3.0);
+                vec2 p = v.xz / (max(v.y, 0.0) + 0.12);
+                float n = cloudAt(p * vec2(0.7, 1.2));
+                float puff = smoothstep(0.42, 0.72, n) * smoothstep(0.03, 0.25, v.y), edge = smoothstep(0.42, 0.55, n) * smoothstep(0.75, 0.55, n);
+                c = mix(c, mix(vec3(0.62, 0.50, 0.55), vec3(1.0, 0.78, 0.56), 0.4 + 0.6 * edge) + vec3(1.0, 0.6, 0.3) * pow(s, 4.0) * edge * 0.7, puff * 0.75);
                 gl_FragColor = vec4(c, 1.0);
                 #include <colorspace_fragment>
-            }`
+            }`, uniforms: LIGHT
     }));
     scene.add(sky);
-    scene.add(new T.HemisphereLight('#ffe9c8', '#6b6a3c', 1.9));
-    const sun = new T.DirectionalLight('#ffd49a', 2.6);
-    sun.position.set(-32, 26, -60);
+    scene.add(new T.HemisphereLight('#cfdcec', '#8a7440', 1.35));
+    const sun = new T.DirectionalLight('#ffc078', 5.2);
+    sun.position.set(-32, 26, -60).multiplyScalar(1.6).add(new T.Vector3(14, 0, -26));
+    sun.target.position.set(14, 0, -26);
+    scene.add(sun.target);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(big ? 4096 : 2048, big ? 4096 : 2048);
+    Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 48, bottom: -48, near: 20, far: 230 });
+    sun.shadow.normalBias = 0.12;
+    sun.shadow.bias = -0.0008;
     scene.add(sun);
-    const fill = new T.DirectionalLight('#cfe0ea', 0.9);
+    const fill = new T.DirectionalLight('#b8d0ea', 0.5);
     fill.position.set(20, 20, 40);
     scene.add(fill);
 
@@ -190,17 +220,19 @@ function buildVista(scene) {
         const d = Math.abs(x - riverX(z));
         c.copy(grass).lerp(gold, clamp(0.45 + 0.4 * bumps(x * 1.7, z * 1.5), 0, 1)).lerp(hill, smooth(50, 130, d))
             .lerp(stone, 1 - smooth(8.5, 11, d + bumps(x, z * 3) * 1.2));
-        c.offsetHSL(0, 0, (rnd() - 0.5) * 0.05);
+        c.offsetHSL(0, 0, (rnd() - 0.5) * 0.05).multiplyScalar(0.55 + 0.45 * smooth(5.9, 7.2, d)); // wet at the edge
         colors.set([c.r, c.g, c.b], i * 3);
     }
     land.setAttribute('color', new T.BufferAttribute(colors, 3));
     land.computeVertexNormals();
-    scene.add(new T.Mesh(land, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+    const ground = new T.Mesh(land, surface(new T.MeshLambertMaterial({ vertexColors: true }), { detail: 0.42, bump: 0.42 }));
+    ground.receiveShadow = true;
+    scene.add(ground);
 
     const water = new T.Mesh(new T.PlaneGeometry(120, 420).rotateX(-Math.PI / 2).translate(0, 0, -160), new T.ShaderMaterial({
-        uniforms: { t: { value: 0 } },
+        uniforms: { ...LIGHT, t: { value: 0 } },
         vertexShader: 'varying vec3 w; void main() { w = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `varying vec3 w; uniform float t;
+        fragmentShader: `varying vec3 w; uniform float t; uniform sampler2D hcDetail;
             void main() {
                 float far = length(w - cameraPosition);
                 float k = 1.0 / (1.0 + far * 0.03);
@@ -208,22 +240,42 @@ function buildVista(scene) {
                 vec3 n = normalize(vec3(
                     k * (0.10 * sin(p.x * 1.7 + p.y * 0.9 + t * 1.1) + 0.07 * sin(p.y * 3.1 - p.x * 1.3 + t * 1.7)), 1.0,
                     k * (0.12 * sin(p.y * 1.3 + t * 1.4) + 0.08 * sin(p.x * 2.9 + p.y * 2.3 - t * 1.2))));
+                vec2 rip = texture2D(hcDetail, p * 0.11 + vec2(t * 0.012, t * 0.05)).rg + texture2D(hcDetail, p.yx * 0.27 + vec2(t * 0.06, -t * 0.02)).rg - 1.0;
+                n = normalize(n + vec3(rip.x, 0.0, rip.y) * 0.3 * k);
                 vec3 v = normalize(cameraPosition - w);
                 vec3 r = reflect(-v, n);
-                float f = 0.12 + 0.88 * pow(1.0 - max(dot(n, v), 0.0), 3.0);
-                vec3 deep = mix(vec3(0.07, 0.22, 0.18), vec3(0.24, 0.40, 0.27), 0.5 + 0.5 * sin(p.x * 0.6 + sin(p.y * 0.4)));
-                vec3 sky = mix(vec3(0.98, 0.78, 0.56), vec3(0.42, 0.62, 0.75), smoothstep(0.05, 0.6, r.y));
+                float f = 0.05 + 0.95 * pow(1.0 - max(dot(n, v), 0.0), 3.0);
+                float shore = abs(p.x - (9.0 * sin(p.y * 0.03 + 0.5) + 5.0 * sin(p.y * 0.071 + 1.0) - 6.0)) + (rip.x + rip.y) * 0.25;
+                vec3 deep = mix(vec3(0.045, 0.075, 0.035), vec3(0.15, 0.17, 0.075), 0.5 + 0.5 * sin(p.x * 0.6 + sin(p.y * 0.4)));
+                deep = mix(deep, vec3(0.40, 0.30, 0.16), smoothstep(4.6, 6.0, shore)); // sand showing through
+                f *= 1.0 - 0.6 * smoothstep(5.2, 6.1, shore);
+                vec3 sky = mix(vec3(1.0, 0.70, 0.42), vec3(0.42, 0.44, 0.40), smoothstep(0.05, 0.5, r.y));
+                // The far bank and its trees, upside down in the river
+                float bank = 0.05 + 0.10 * texture2D(hcDetail, vec2(atan(r.x, -r.z) * 0.9, 0.3)).a;
+                sky = mix(vec3(0.13, 0.15, 0.07), sky, smoothstep(bank - 0.02, bank + 0.05, r.y));
                 vec3 c = mix(deep, sky, f);
                 float s = max(dot(r, normalize(vec3(-0.32, 0.17, -1.0))), 0.0);
-                c += vec3(1.0, 0.8, 0.5) * (pow(s, 180.0) * 1.3 + pow(s, 14.0) * 0.18);
-                c = mix(c, vec3(0.89, 0.62, 0.36), smoothstep(60.0, 300.0, far) * 0.8);
+                c += vec3(1.0, 0.8, 0.5) * (pow(s, 260.0) * 4.0 + pow(s, 20.0) * 0.22);
+                c += vec3(0.5, 0.42, 0.3) * smoothstep(0.14, 0.0, abs(shore - 5.93 - 0.08 * sin(t * 0.8 + p.y)));
+                c = mix(c, vec3(0.80, 0.49, 0.26), smoothstep(60.0, 300.0, far) * 0.8);
                 gl_FragColor = vec4(c, 1.0);
                 #include <colorspace_fragment>
             }`
     }));
     scene.add(water);
 
-    const k = new Kit();
+    const k = new Kit(), leaves = { leaf: [], needle: [], grass: [], petals: [] }, out = new T.Vector3();
+    // Covers a rounded clump of a tree in leaves. count is per clump
+    const foliage = (kind, colors, count, x, y, z, w, h, size) => {
+        for (let i = 0; i < count; i++) {
+            const v = rnd() * 1.75 - 0.75, a = rnd() * TAU, q = Math.sqrt(Math.max(0, 1 - v * v));
+            out.set(Math.cos(a) * q, v, Math.sin(a) * q);
+            const at = new T.Vector3(x + out.x * w * 0.46, y + out.y * h * 0.46, z + out.z * w * 0.46);
+            out.x += (rnd() - 0.5) * 0.9; out.y += (rnd() - 0.5) * 0.9 + (kind === 'needle' ? -0.35 : 0.1); out.z += (rnd() - 0.5) * 0.9;
+            leaves[kind].push([at, aim(out.normalize(), rnd() * TAU), size * (0.7 + rnd() * 0.6), colors[rnd() * colors.length | 0]]);
+        }
+    };
+    const much = big ? 1 : 0.42;
     // Bald cypress by the water, live oaks on the flats, cedar on the hills
     for (let i = 0; i < 46; i++) {
         const z = 2 - i * 5.5 - rnd() * 3, side = i % 2 ? 1 : -1;
@@ -236,7 +288,9 @@ function buildVista(scene) {
             const g = ['#6f8f45', '#7f9d4c', '#5e8040'][n % 3], w = 4.4 - n * 0.55;
             for (let j = 0; j < 2; j++) { // feathery, uneven layers
                 const a = rnd() * TAU, r = w * 0.24;
-                k.add('blob', g, Math.cos(a) * r, 3.6 + n * 1.2 + j * 0.5, Math.sin(a) * r, w * 0.8, 1.6, w * 0.7, 0.2 * (rnd() - 0.5), rnd() * 3, 0.2 * (rnd() - 0.5));
+                k.add('bush', '#3c4d26', Math.cos(a) * r, 3.6 + n * 1.2 + j * 0.5, Math.sin(a) * r, w * 0.62, 1.2, w * 0.55, 0.2 * (rnd() - 0.5), rnd() * 3, 0.2 * (rnd() - 0.5));
+                const c = new T.Vector3(Math.cos(a) * r, 3.6 + n * 1.2 + j * 0.5, Math.sin(a) * r).applyMatrix4(k.at);
+                foliage('needle', [g, '#8fae52', '#58783a'], 70 * much, c.x, c.y, c.z, w * 0.85 * s, 1.9 * s, 1.0 * s);
             }
         }
     }
@@ -244,34 +298,36 @@ function buildVista(scene) {
         const z = -8 - rnd() * 190, x = riverX(z) + (rnd() < 0.5 ? -1 : 1) * (17 + rnd() * 75);
         const along = (z - 11) / -55; // skip anything standing between you and the farmhouse
         if (Math.hypot(x - 27, z + 44) < 13 || (along < 1.05 && Math.abs(x - (9 + 18 * along)) < 9)) continue;
-        k.place(x, height(x, z) - 0.2, z, rnd() * TAU, 0.8 + rnd() * 0.6);
+        const s = 0.8 + rnd() * 0.6, near = z > -75;
+        k.place(x, height(x, z) - 0.2, z, rnd() * TAU, s);
         k.add('cyl', '#5a4632', 0, 1.2, 0, 0.7, 2.8, 0.7, 0, 0, 0.12).add('cyl', '#5a4632', 0.8, 2.4, 0, 0.35, 2.4, 0.35, 0, 0, -0.9);
         for (let n = 0; n < 7; n++) {
             const a = n / 7 * TAU;
-            k.add('blob', ['#4c5f30', '#586b35', '#435629'][n % 3], Math.cos(a) * 2.1 * (n ? 1 : 0), 3.5 + rnd() * 0.9, Math.sin(a) * 2.1 * (n ? 1 : 0), 3.3, 2.1, 3.3);
+            const y = 3.5 + rnd() * 0.9, c = new T.Vector3(Math.cos(a) * 2.1 * (n ? 1 : 0), y, Math.sin(a) * 2.1 * (n ? 1 : 0));
+            k.add('bush', '#2c391b', c.x, c.y, c.z, 2.7, 1.6, 2.7);
+            c.applyMatrix4(k.at);
+            foliage('leaf', ['#56692f', '#6a7d3a', '#47592a', '#7d8a42'], (near ? 85 : 34) * much, c.x, c.y, c.z, 3.5 * s, 2.2 * s, (near ? 0.62 : 0.95) * s);
         }
     }
     k.place();
     for (let i = 0; i < 700; i++) {
         const z = -30 - rnd() * 280, x = riverX(z) + (rnd() < 0.5 ? -1 : 1) * (45 + rnd() * 170), s = 1.6 + rnd() * 2.2;
-        k.add('blob', rnd() < 0.5 ? '#4b5e3a' : '#566843', x, height(x, z) + s * 0.4, z, s * 1.2, s * 1.5, s * 1.2);
+        k.add('bush', rnd() < 0.5 ? '#4b5e3a' : '#566843', x, height(x, z) + s * 0.4, z, s * 1.2, s * 1.5, s * 1.2);
     }
     // Limestone shelves
     for (let i = 0; i < 90; i++) {
         const z = 9 - rnd() * 95, x = riverX(z) + (rnd() < 0.5 ? -1 : 1) * (5.6 + rnd() * 2.6);
-        k.add('box', rnd() < 0.5 ? '#e4d8b8' : '#cfc09c', x, height(x, z) + 0.05, z, 1 + rnd() * 2.4, 0.25 + rnd() * 0.3, 0.8 + rnd() * 1.6, 0, rnd() * 0.6, 0);
+        k.add('rock', rnd() < 0.5 ? '#e4d8b8' : '#cfc09c', x, height(x, z) + 0.05, z, 1 + rnd() * 2.4, 0.25 + rnd() * 0.3, 0.8 + rnd() * 1.6, 0, rnd() * 0.6, 0);
     }
     // Bluebonnets in drifts, some paintbrush, and grass
-    for (let i = 0; i < 2600; i++) {
-        const z = 10 - Math.pow(rnd(), 1.6) * 62, x = riverX(z) + (rnd() < 0.72 ? 1 : -1) * (10.5 + rnd() * 26);
-        const drift = bumps(x * 2.2, z * 2.6), y = height(x, z);
-        if (drift > 0.15) {
-            k.add('cone', drift > 0.95 ? '#d8502e' : '#3f55b8', x, y + 0.3, z, 0.17, 0.46, 0.17);
-            if (drift < 0.95 && z > -14) k.add('blob', '#f4f2ff', x, y + 0.52, z, 0.08);
-        } else {
-            k.add('cone', rnd() < 0.5 ? '#a8a850' : '#c8b060', x, y + 0.22, z, 0.12, 0.7 + rnd() * 0.3, 0.05, 0.15, rnd() * 3, 0.15);
-        }
+    const tilt = () => aim(out.set((rnd() - 0.5) * 0.35, 1, (rnd() - 0.5) * 0.35).normalize(), rnd() * TAU);
+    for (let i = 0; i < 15000 * much; i++) {
+        const z = 10 - Math.pow(rnd(), 1.7) * 66, x = riverX(z) + (rnd() < 0.72 ? 1 : -1) * (9.8 + rnd() * 27);
+        const drift = bumps(x * 2.2, z * 2.6), at = new T.Vector3(x, height(x, z) - 0.03, z);
+        if (drift > 0.15 && i % (big ? 3 : 5) === 0) leaves.petals.push([at, tilt(), 0.5 + rnd() * 0.22, drift > 0.95 ? '#d8502e' : rnd() < 0.8 ? '#3a4fc0' : '#5a62d0']);
+        else leaves.grass.push([at, tilt(), 0.55 + rnd() * 0.5, ['#a8a850', '#c8b060', '#8c9a48', '#d6c078'][rnd() * 4 | 0]]);
     }
+    for (const [kind, list] of Object.entries(leaves)) scene.add(plant(kind, list, { shadow: true }));
 
     // The farmhouse: two rooms with an open hallway between them
     const hy = height(27, -44);
@@ -305,6 +361,11 @@ function buildVista(scene) {
     const f = new Kit();
     for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; f.add('box', '#a49a88', Math.cos(a) * 1.05, Math.sin(a) * 1.05, 0, 1.3, 0.3, 0.04, 0.4, 0, a); }
     f.build(fan);
+    const motes = makeMotes(big ? 260 : 150);
+    motes.material.uniforms.baked.value = 0;
+    motes.own.color.value.set('#ffd08a');
+    motes.own.amount.value = 0.7;
+    scene.add(motes);
     fan.position.set(wx, wy + 9.4, wz + 0.4);
     scene.add(fan);
 
@@ -321,6 +382,7 @@ function buildVista(scene) {
         step(t) {
             water.material.uniforms.t.value = t;
             fan.rotation.z = t * 0.9;
+            motes.own.tall.value = innerHeight * 1.5;
             puffs.forEach((puff, i) => {
                 const a = (t * 0.09 + i / puffs.length) % 1;
                 puff.position.set(chimney.x + a * 5, chimney.y + a * 7, chimney.z - a * 1.5);
@@ -336,8 +398,8 @@ function buildFall(scene) {
     const rnd = seeded(87);
     scene.background = new T.Color('#0b0806');
     scene.fog = new T.Fog('#0b0806', 6, 46);
-    scene.add(new T.HemisphereLight('#ffe7bd', '#5d4a7a', 2.2));
-    const lamp = new T.PointLight('#ffcf8a', 60, 40);
+    scene.add(new T.HemisphereLight('#ffdcae', '#4a3a72', 1.1));
+    const lamp = new T.PointLight('#ffbe70', 130, 40);
     scene.add(lamp);
     const wall = paint(1024, 1024, (g, w, h) => {
         const bands = ['#6b4a2c', '#cbb98e', '#7d5433', '#dccba1', '#5a3c28', '#b39a6b', '#83603d', '#e2d5b2'];
@@ -359,7 +421,7 @@ function buildFall(scene) {
     });
     wall.wrapS = wall.wrapT = T.RepeatWrapping;
     wall.repeat.set(3, 6);
-    const tube = new T.Mesh(new T.CylinderGeometry(6, 6, 80, 24, 1, true), new T.MeshLambertMaterial({ map: wall, side: T.BackSide }));
+    const tube = new T.Mesh(new T.CylinderGeometry(6, 6, 80, 24, 1, true), surface(new T.MeshLambertMaterial({ map: wall, bumpMap: wall, bumpScale: 3, side: T.BackSide }), { detail: 0.4, bump: 0.35 }));
     tube.position.y = -36;
     scene.add(tube);
     const makers = [HAT, PHONE, CUP, BULB, PEN, BALLOT];
@@ -407,9 +469,29 @@ const LOOK = [
     { floor: ['#cdbb9c', '#5a3148'], haze: '#5e3a50', top: '#140a16', light: 2.0, bend: 1.2 }
 ];
 
+// How each chapter is lit. sun: color and strength. fill: light from the sky. shaft: how thick the beams are.
+// dapple: how broken up the sun is. motes: color, fall speed, blink, size, amount. lamp: color and strength on the walls.
+// trim: skirting and cornice colors, with their heights
+const MOOD = [
+    { sun: ['#ffd29a', 4.2], fill: 1.3, shaft: 1, dapple: 0.75, cloud: 0.75, motes: ['#ffe0a0', 0.03, 0, 1, 1] },
+    { sun: ['#ffe2a4', 3.8], fill: 1.15, shaft: 1.3, dapple: 0.35, cloud: 0.55, motes: ['#fff6dc', -0.05, 0, 0.9, 1.1], trim: [['#8a5a30', 0.26], ['#8a5a30', 0.16]] },
+    { sun: ['#8fa8ff', 1.8], fill: 0.85, shaft: 1.7, dapple: 0.3, cloud: 0.25, stars: 1, motes: ['#b8ccff', 0.02, 0.4, 0.7, 0.8], lamp: ['wired', 1], trim: [['#33406e', 0.22], ['#33406e', 0.12]] },
+    { sun: ['#ffbf7c', 4.2], fill: 1.25, shaft: 1.1, dapple: 0.3, cloud: 0.6, motes: ['#fff0cc', -0.3, 0, 1.5, 0.8], trim: [['#7a5232', 0.22], ['#7a5232', 0.12]] },
+    { sun: ['#ffdcb0', 2.3], fill: 0.95, shaft: 1.3, dapple: 0.25, cloud: 0.45, stars: 0.4, motes: ['#ffd070', -0.04, 0.35, 0.9, 1.1], lamp: ['#ffb860', 0.75], trim: [['#e6dcc8', 0.3], ['#c9a24a', 0.2]] },
+    { sun: ['#a8c4ff', 1.1], fill: 0.62, shaft: 1.2, dapple: 0, cloud: 0.2, motes: ['#c8dcff', 0, 0, 0.6, 0.5], lamp: ['#d4e6ff', 0.55], trim: [['#39414b', 0.24], ['#808a94', 0.14]] },
+    { sun: ['#fff0d0', 4.2], fill: 1.35, shaft: 0.6, dapple: 0.4, cloud: 0.9, motes: ['#ffffff', -0.08, 0, 0.9, 0.7], trim: [['#26406e', 0.24], ['#b23a30', 0.14]] },
+    { sun: ['#fff2c8', 4.4], fill: 1.4, shaft: 0.7, dapple: 0.4, cloud: 1, motes: ['#fff8d8', 0.05, 0, 0.9, 0.8], trim: [['#f4efe0', 0.24], ['#f4efe0', 0.12]] },
+    { sun: ['#ff6a4a', 0.9], fill: 0.5, shaft: 1.8, dapple: 0.2, cloud: 0.5, motes: ['#ff7a3a', 0.45, 0.5, 0.8, 1.3], lamp: ['#ff8a48', 0.65], trim: [['#5a1c1c', 0.26], ['#8a5a26', 0.12]] },
+    { sun: ['#d6e2f0', 2.2], fill: 1.0, shaft: 1.2, dapple: 0.45, cloud: 0.8, motes: ['#dfe6ee', -0.25, 0, 1.2, 1], lamp: ['#a8c8ff', 0.35], trim: [['#3c444c', 0.22], ['#3c444c', 0.12]] },
+    { sun: ['#ffb870', 4.6], fill: 1.2, shaft: 1.25, dapple: 0.8, cloud: 0.8, motes: ['#ffe88a', 0.03, 0.55, 1.2, 1.3] },
+    { sun: ['#ffb27a', 1.9], fill: 0.7, shaft: 1.5, dapple: 0.3, cloud: 0.4, stars: 0.25, motes: ['#ffcf90', 0.02, 0.2, 0.9, 1], lamp: ['#ff9c48', 0.75], trim: [['#5a3820', 0.3], ['#c9a24a', 0.14]] }
+];
+const SUN = new T.Vector3(12, 19, 8);
+
 function wallPaint(n) {
     const rnd = seeded(500 + n);
-    return paint(256, 256, (g, w, h) => {
+    return paint(512, 512, (g, w, h) => {
+        g.scale(2, 2); w = h = 256; // drawn in 256 units, twice as sharp
         const fill = (c, x = 0, y = 0, a = w, b = h) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
         const leaves = (count, colors, size) => {
             for (let i = 0; i < count; i++) {
@@ -476,7 +558,7 @@ function wallPaint(n) {
             g.fillStyle = '#7a2230'; g.font = 'bold 19px Georgia, serif'; g.textAlign = 'center'; ['THOU', 'SHALT', 'NOT'].forEach((q, i) => g.fillText(q, 128, 104 + i * 21));
         } else { // hedge and bluebonnets
             fill('#4a6632'); leaves(700, ['#5a7a3a', '#6d8f45', '#46642f', '#7f9f50'], 9);
-            for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h; for (let j = 0; j < 5; j++) { g.fillStyle = j ? '#4a5fc4' : '#f6f4ff'; g.beginPath(); g.arc(x, y + j * 4, 2 + j * 0.8, 0, TAU); g.fill(); } }
+// real flowers grow on it, so none are painted
         }
     });
 }
@@ -573,7 +655,7 @@ function sceneSign(p) {
         g.fillStyle = p.color; g.font = 'bold 50px Georgia, serif'; g.fillText(p.name, w / 2, 152, w - 70);
         g.font = 'italic 30px Georgia, serif'; g.fillText(p.note, w / 2, 203, w - 70);
     });
-    const front = sway(new T.MeshLambertMaterial({ map: board, emissive: '#ffffff', emissiveMap: board, emissiveIntensity: 0.55 })), side = sway(new T.MeshLambertMaterial({ color: p.color }));
+    const front = sway(new T.MeshLambertMaterial({ map: board, emissive: '#ffffff', emissiveMap: board, emissiveIntensity: 0.28 })), side = sway(new T.MeshLambertMaterial({ color: p.color }), WOOD);
     const sign = new T.Mesh(GEO.box, [side, side, side, side, front, front]);
     sign.scale.set(2.3, 1.15, 0.1);
     sign.position.y = 3.05;
@@ -592,7 +674,7 @@ function sceneSign(p) {
     }[p.id];
     for (let i = 0; i < 14; i++) decor((i % 2 ? 1 : -1) * (0.88 + rnd() * 0.34), (rnd() - 0.5) * 2.2);
     k.build(it);
-    const bulbs = new T.InstancedMesh(GEO.ball, sway(new T.MeshBasicMaterial()), 22), on = new T.Color('#ffe9a0'), off = new T.Color('#7a5a2a');
+    const bulbs = new T.InstancedMesh(GEO.ball, sway(new T.MeshBasicMaterial()), 22), on = new T.Color('#ffd880').multiplyScalar(2.2), off = new T.Color('#5a3a16');
     for (let i = 0; i < 22; i++) { const n = i % 11, up = i < 11; bulbs.setMatrixAt(i, new T.Matrix4().compose(new T.Vector3((n - 5) * 0.23, up ? 3.68 : 2.42, 0), new T.Quaternion(), new T.Vector3(0.12, 0.12, 0.12))); bulbs.setColorAt(i, on); }
     it.add(bulbs);
     let beat = -1;
@@ -604,10 +686,11 @@ function sceneSign(p) {
 const ROOMS = [
     // 1908: a kerosene lamp the size of a tree, and the house it lit
     g => {
-        const k = new Kit(true), rnd = seeded(8);
+        const k = new Kit(true), rnd = seeded(8), field = [], grass = [];
         k.add('cyl', '#b98a3c', 0, 0.2, 0, 2.6, 0.4, 2.6).add('ball', '#c79a4a', 0, 1.2, 0, 2.3, 1.8, 2.3).add('cyl', '#8a642a', 0, 2.2, 0, 1.1, 0.5, 1.1).add('ring', '#b98a3c', 1.3, 1.5, 0, 1);
-        for (let i = 0; i < 260; i++) { const a = rnd() * TAU, r = 4 + rnd() * 2.7, x = Math.cos(a) * r, z = Math.sin(a) * r; k.add('cone', '#3f55b8', x, 0.25, z, 0.2, 0.5, 0.2); k.add('blob', '#f4f2ff', x, 0.5, z, 0.09); }
+        for (let i = 0; i < 420; i++) { const a = rnd() * TAU, r = 3.8 + rnd() * 2.7, x = Math.cos(a) * r, z = Math.sin(a) * r; (i % 3 ? field : grass).push([new T.Vector3(x, 0, z), aim(new T.Vector3(rnd() * 0.3 - 0.15, 1, rnd() * 0.3 - 0.15).normalize(), rnd() * TAU), 0.42 + rnd() * 0.2, i % 3 ? '#4a5fd0' : '#8c9a48']); }
         k.build(g);
+        g.add(plant('petals', field, { bend: true }), plant('grass', grass, { bend: true }));
         const glass = new T.Mesh(new T.LatheGeometry([[0.5, 0], [0.95, 0.8], [0.95, 1.4], [0.5, 2.6], [0.45, 4]].map(p => new T.Vector2(...p)), 20), sway(new T.MeshLambertMaterial({ color: '#ffe9b8', transparent: true, opacity: 0.35, side: T.DoubleSide, depthWrite: false })));
         glass.position.y = 2.4;
         g.add(glass);
@@ -639,7 +722,7 @@ const ROOMS = [
         k.add('cyl', '#8d959c', 0.75, 5.4, 0, 0.8, 1.3, 0.8);
         for (const y of [8.4, 7.5, 6.6]) for (const x of [-2.1, -1.1, 1.1, 2.1]) k.add('cyl', '#7fd0c4', x, y + 0.3, 0.3, 0.2, 0.36, 0.2);
         k.build(g);
-        const off = new T.Color('#39404f'), on = new T.Color('#ffe39a');
+        const off = new T.Color('#39404f'), on = new T.Color('#ffd27a').multiplyScalar(2.4); off.set('#151b30');
         const list = [];
         for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = 3.4 + (i % 3) * 1.25; list.push([Math.cos(a) * r, 3.4 + rnd() * 2.6, Math.sin(a) * r]); }
         const bulbs = new T.InstancedMesh(GEO.ball, sway(new T.MeshBasicMaterial()), list.length);
@@ -711,10 +794,10 @@ const ROOMS = [
         k.add('box', '#3a4350', 0, 0.35, 0, 1.5, 0.5, 1.4).add('box', '#434d5b', 0, 1.2, -0.6, 1.5, 1.5, 0.3).add('box', '#333b47', -0.8, 0.8, 0, 0.2, 0.7, 1.3).add('box', '#333b47', 0.8, 0.8, 0, 0.2, 0.7, 1.3)
             .add('box', '#1d1512', 0, 0.68, 0.1, 0.7, 0.12, 0.9).add('box', '#efe6d0', 0, 0.72, 0.1, 0.62, 0.08, 0.84);
         k.build(g);
-        const beam = new T.Mesh(new T.ConeGeometry(2, 6.6, 24, 1, true), sway(new T.MeshBasicMaterial({ color: '#fff1cf', transparent: true, opacity: 0.13, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })));
+        const beam = new T.Mesh(new T.ConeGeometry(2, 6.6, 24, 1, true), softBeam(0.55));
         beam.position.y = 3.3;
         g.add(beam);
-        const pool = new T.Mesh(new T.CircleGeometry(2, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff1cf', transparent: true, opacity: 0.16, depthWrite: false }));
+        const pool = new T.Mesh(new T.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: SPARK, color: '#c9b890', transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
         pool.position.y = 0.04;
         g.add(pool);
         return () => {};
@@ -737,7 +820,7 @@ const ROOMS = [
     },
     // 1965: the brakes have failed
     g => {
-        const pond = new T.Mesh(new T.CircleGeometry(4.6, 40).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#2f93b0', emissive: '#0f4a5c', transparent: true, opacity: 0.9 }));
+        const pond = new T.Mesh(new T.CircleGeometry(4.6, 40).rotateX(-Math.PI / 2), surface(new T.MeshLambertMaterial({ color: '#2f93b0', emissive: '#0f4a5c', transparent: true, opacity: 0.9 }), { bend: true, detail: 0.3, bump: 0.25, gloss: 0.8 }));
         pond.position.y = 0.05;
         g.add(pond);
         const car = new T.Group(), blue = '#5cc3d4', k = new Kit(true);
@@ -774,7 +857,7 @@ const ROOMS = [
         for (let i = 0; i < n; i++) p.set([(rnd() - 0.5) * 13.6, rnd() * 12, (rnd() - 0.5) * 13.6], i * 3);
         const geo = new T.BufferGeometry();
         geo.setAttribute('position', new T.BufferAttribute(p, 3));
-        g.add(new T.Points(geo, sway(new T.PointsMaterial({ color: '#ffcf96', size: 0.09, transparent: true, opacity: 0.95 }))));
+        g.add(new T.Points(geo, sway(new T.PointsMaterial({ map: SPARK, color: new T.Color('#ffb060').multiplyScalar(1.8), size: 0.2, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))));
         return (t, dt) => { for (let i = 0; i < n; i++) { p[i * 3 + 1] += dt * 0.22; if (p[i * 3 + 1] > 12) p[i * 3 + 1] = 0; } geo.attributes.position.needsUpdate = true; };
     },
     // 1968: the television
@@ -811,24 +894,32 @@ const ROOMS = [
     },
     // 1973: the oak, the river, the lamp, the door
     (g, state, dir) => {
-        const k = new Kit(true), rnd = seeded(73);
+        const k = new Kit(true), rnd = seeded(73), field = [], leaves = [], out = new T.Vector3();
         k.add('cyl', '#5a4632', 0, 2, 0, 1.4, 4.4, 1.4, 0, 0, 0.06);
         for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.add('cyl', '#5a4632', Math.cos(a) * 1.7, 4.3, Math.sin(a) * 1.7, 0.4, 3.8, 0.4, Math.sin(a) * 1.05, 0, -Math.cos(a) * 1.05); }
-        for (let i = 0; i < 24; i++) { const a = rnd() * TAU, r = rnd() * 4.6; k.add('blob', ['#5a7038', '#66803f', '#4d6330'][i % 3], Math.cos(a) * r, 5.5 + rnd() * 1.6, Math.sin(a) * r, 3.2, 2, 3.2); }
-        for (let i = 0; i < 230; i++) { const a = rnd() * TAU, r = 3 + rnd() * 3.6, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z) < 1.5 && x * dir > 0) continue; k.add('cone', '#3f55b8', x, 0.25, z, 0.2, 0.5, 0.2).add('blob', '#f4f2ff', x, 0.5, z, 0.09); }
+        for (let i = 0; i < 24; i++) { const a = rnd() * TAU, r = rnd() * 4.6; k.add('blob', ['#5a7038', '#66803f', '#4d6330'][i % 3], Math.cos(a) * r, 5.5 + rnd() * 1.6, Math.sin(a) * r, 2.7, 1.5, 2.7); }
+        for (let i = 0; i < 1500; i++) { // its leaves, in a wide low crown
+            const a = rnd() * TAU, v = rnd() * 2 - 1, q = Math.sqrt(1 - v * v), w = 0.75 + rnd() * 0.3;
+            out.set(Math.cos(a) * q, v, Math.sin(a) * q);
+            const at = new T.Vector3(out.x * 5.9 * w, 6.2 + v * 1.9 * w, out.z * 5.9 * w);
+            out.x += rnd() - 0.5; out.y += rnd() - 0.7; out.z += rnd() - 0.5;
+            leaves.push([at, aim(out.normalize(), rnd() * TAU), 0.55 + rnd() * 0.5, ['#5a7038', '#66803f', '#7d9449', '#4d6330'][i % 4]]);
+        }
+        for (let i = 0; i < 230; i++) { const a = rnd() * TAU, r = 3 + rnd() * 3.6, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z) < 1.5 && x * dir > 0) continue; field.push([new T.Vector3(x, 0, z), aim(new T.Vector3(rnd() * 0.3 - 0.15, 1, rnd() * 0.3 - 0.15).normalize(), rnd() * TAU), 0.42 + rnd() * 0.2, '#4a5fd0']); }
+        g.add(plant('petals', field, { bend: true }), plant('leaf', leaves, { bend: true }));
         // The exit, at the far wall
         k.place(dir * 6.6, 0, 0, dir * Math.PI / 2);
         k.add('box', '#8a6a43', -1.15, 1.7, 0, 0.35, 3.4, 0.5).add('box', '#8a6a43', 1.15, 1.7, 0, 0.35, 3.4, 0.5).add('box', '#8a6a43', 0, 3.5, 0, 2.7, 0.35, 0.5);
         k.place(dir * 4.7, 0, -2.6).add('cyl', '#2b2f3c', 0, 1.3, 0, 0.12, 2.6, 0.12).add('cyl', '#2b2f3c', 0, 0.06, 0, 0.8, 0.12, 0.8).add('cone', '#efe2c0', 0, 2.7, 0, 1.2, 0.8, 1.2);
         k.build(g);
-        const light = new T.Mesh(GEO.quad, new T.MeshBasicMaterial({ color: '#fffbe8', side: T.DoubleSide, fog: false }));
+        const light = new T.Mesh(GEO.quad, new T.MeshBasicMaterial({ color: new T.Color('#fff4d0').multiplyScalar(2.5), side: T.DoubleSide, fog: false }));
         light.scale.set(2, 3.3, 1);
         light.position.set(dir * 6.6, 1.7, 0);
         light.rotation.y = Math.PI / 2;
         g.add(light);
         const bulb = new Kit(true, true).add('ball', '#fff3c0', 0, 0, 0, 0.5).build(g);
         bulb.position.set(dir * 4.7, 2.4, -2.6);
-        return t => { light.material.color.setHSL(0.13, 1, 0.9 + Math.sin(t * 2) * 0.05); };
+        return t => { light.material.color.setHSL(0.13, 1, 0.9 + Math.sin(t * 2) * 0.05).multiplyScalar(2); };
     },
     // 1913: the whole town leans in to look
     (g, state) => {
@@ -875,21 +966,20 @@ const ROOMS = [
     }
 ];
 
-function buildMaze(scene, base) {
+function buildMaze(scene, base, big) {
     const plan = planMaze(), rnd = seeded(36);
+    let wires = null; // the bulbs that wait for the lights to come on
     const world = (c, r) => [c * S, r * S];
     scene.background = new T.Color();
     scene.fog = new T.Fog('#efc08a', 5, 44);
-    const hemi = new T.HemisphereLight('#fff4e0', '#8a7f8a', 2);
+    const hemi = new T.HemisphereLight('#eef0ff', '#8f7a68', 2);
     const sun = new T.DirectionalLight('#fff0d8', 1.5);
-    sun.position.set(12, 20, 8);
+    sun.position.copy(SUN);
     scene.add(hemi, sun);
+    const motes = makeMotes(big ? 420 : 240);
+    scene.add(motes);
 
-    const dome = new T.Mesh(new T.SphereGeometry(120, 20, 12), new T.ShaderMaterial({
-        side: T.BackSide, depthWrite: false, fog: false, uniforms: { low: { value: new T.Color() }, high: { value: new T.Color() } },
-        vertexShader: 'varying float y; void main() { y = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying float y; uniform vec3 low; uniform vec3 high; void main() { gl_FragColor = vec4(mix(low, high, smoothstep(0.12, 0.7, y)), 1.0);\n#include <colorspace_fragment>\n}'
-    }));
+    const dome = makeDome();
     dome.renderOrder = -1;
     scene.add(dome);
 
@@ -905,26 +995,89 @@ function buildMaze(scene, base) {
             walls[look].push([c + dc, r + dr]);
         }
     }
-    const m = new T.Matrix4(), q = new T.Quaternion();
+    const m = new T.Matrix4(), q = new T.Quaternion(), heights = new Map(), parts = []; // parts: chapter scenery, hidden when far away
+    const keep = (mesh, look) => { scene.add(mesh); mesh.computeBoundingSphere(); parts.push({ mesh, look, at: mesh.boundingSphere.center, r: mesh.boundingSphere.radius }); };
     walls.forEach((list, look) => {
-        const mesh = new T.InstancedMesh(GEO.box, sway(new T.MeshLambertMaterial({ map: wallPaint(look) })), list.length);
+        const skin = wallPaint(look);
+        const mesh = new T.InstancedMesh(GEO.box, surface(new T.MeshLambertMaterial({ map: skin, bumpMap: skin, bumpScale: [5, 2, 1.5, 2.5, 3, 4, 1.5, 0, 4, 0.6, 4, 4][look] }),
+            { bend: true, detail: 0.55, bump: [0.5, 0.1, 0.25, 0.2, 0.12, 0.12, 0.12, 0.2, 0.25, 0.2, 0.5, 0.1][look], gloss: [0, 0.12, 0.1, 0, 0.3, 0.45, 0, 0, 0.45, 0.25, 0, 0.1][look] }), list.length);
         list.forEach(([c, r], i) => {
             const [x, z] = world(c, r), h = look === 5 ? 4.4 : 3.7 + rnd() * 1.1;
+            heights.set(plan.key(c, r), h);
             mesh.setMatrixAt(i, m.compose(new T.Vector3(x, h / 2, z), q, new T.Vector3(S, h, S)));
         });
-        scene.add(mesh);
-    });
-    // Checkerboard floor
-    const tiles = new T.InstancedMesh(new T.PlaneGeometry(S / 2, S / 2).rotateX(-Math.PI / 2), new T.MeshLambertMaterial(), plan.open.size * 4);
-    let n = 0;
-    for (const [k, look] of plan.open) {
-        const [c, r] = k.split(',').map(Number), [x, z] = world(c, r);
-        for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-            tiles.setMatrixAt(n, m.makeTranslation(x + (a - 0.5) * S / 2, 0, z + (b - 0.5) * S / 2));
-            tiles.setColorAt(n++, new T.Color(LOOK[look].floor[(a + b) % 2]));
+        keep(mesh, look);
+        const trim = MOOD[look].trim;
+        if (!trim) return;
+        for (const top of [0, 1]) {
+            const [color, tall] = trim[top], edge = new T.InstancedMesh(GEO.box, surface(new T.MeshLambertMaterial({ color }), { bend: true, detail: 0.8, bump: 0.3, gloss: 0.3, bevel: true }), list.length);
+            list.forEach(([c, r], i) => { const [x, z] = world(c, r), h = heights.get(plan.key(c, r)); edge.setMatrixAt(i, m.compose(new T.Vector3(x, top ? h - tall / 2 + 0.03 : tall / 2, z), q, new T.Vector3(S + (top ? 0.2 : 0.12), tall, S + (top ? 0.2 : 0.12)))); });
+            keep(edge, look);
         }
+    });
+    // Checkerboard floor, one piece per chapter so distant ones can be skipped
+    LOOK.forEach(({ floor }, look) => {
+        const cells = [...plan.open].filter(([, l]) => l === look).map(([k]) => k.split(',').map(Number)), grassy = look === 0 || look === 10;
+        const tiles = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), surface(new T.MeshLambertMaterial(),
+            { bend: true, detail: grassy ? 0.45 : 0.6, bump: grassy ? 0.7 : 0.22, gloss: grassy ? 0 : [0, 0.3, 0.45, 0.4, 0.75, 0.5, 0.35, 0.6, 0.65, 0.45, 0, 0.45][look], bevel: false }), cells.length * 4);
+        let n = 0;
+        for (const [c, r] of cells) {
+            const [x, z] = world(c, r);
+            for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+                tiles.setMatrixAt(n, m.compose(new T.Vector3(x + (a - 0.5) * S / 2, 0, z + (b - 0.5) * S / 2), q, new T.Vector3(S / 2 - 0.018, 1, S / 2 - 0.018)));
+                tiles.setColorAt(n++, new T.Color(floor[(a + b) % 2]));
+            }
+        }
+        keep(tiles, look);
+    });
+    const grout = new T.Mesh(new T.PlaneGeometry(WIDTH * S * 1.2, 60 * S).rotateX(-Math.PI / 2), surface(new T.MeshLambertMaterial({ color: '#3a3028' }), { bend: true }));
+    grout.position.set(WIDTH * S / 2, -0.012, 20 * S);
+    scene.add(grout);
+
+    // Every open side of every wall, for leaves, grass and lamps
+    const sides = [];
+    for (const [k, look] of plan.open) {
+        const [c, r] = k.split(',').map(Number);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (heights.has(plan.key(c + dx, r + dz))) sides.push({ c, r, dx, dz, look, h: heights.get(plan.key(c + dx, r + dz)) });
     }
-    scene.add(tiles);
+    const green = {}, much = big ? 1 : 0.5, out = new T.Vector3();
+    const grow = (kind, look, x, y, z, size, color, dx, dy, dz) => ((green[look] ||= {})[kind] ||= []).push([new T.Vector3(x, y, z), aim(out.set(dx + (rnd() - 0.5) * 0.7, dy, dz + (rnd() - 0.5) * 0.7).normalize(), rnd() * TAU), size * (0.7 + rnd() * 0.6), color]);
+    const any = list => list[rnd() * list.length | 0];
+    for (const { c, r, dx, dz, look, h } of sides) {
+        if (look !== 0 && look !== 10) continue;
+        const [x, z] = world(c, r), hedge = look === 10;
+        const on = (u, off) => [x + dx * (S / 2 - off) + dz * u, z + dz * (S / 2 - off) + dx * u];
+        for (let i = 0; i < (hedge ? 100 : 26) * much; i++) { // leaves: all over the hedge, or spilling over the stone
+            const [a, b] = on((rnd() - 0.5) * S, -0.02), y = hedge ? 0.15 + rnd() * h : h + 0.12 - rnd() ** 2.2 * 1.7;
+            grow('leaf', look, a, Math.min(y, h + 0.05), b, hedge ? 0.36 : 0.3, any(hedge ? ['#5a7a3a', '#7f9f50', '#46642f', '#8fae58'] : ['#6d8a45', '#85a052', '#5a783a']), -dx, hedge ? 0.5 : 0.1, -dz);
+        }
+        for (let i = 0; i < (hedge ? 9 : 5) * much; i++) { const [a, b] = on((rnd() - 0.5) * S, 0.02); if (hedge) grow('petals', look, a, 0.7 + rnd() * (h - 1), b, 0.42, any(['#4a5fd0', '#5a50c0']), -dx * 0.8, 0.9, -dz * 0.8); }
+        for (let i = 0; i < 17 * much; i++) { const [a, b] = on((rnd() - 0.5) * S, rnd() ** 2 * 0.5); grow(i % 5 ? 'grass' : 'petals', look, a, 0, b, i % 5 ? 0.4 : 0.36, i % 5 ? any(['#8c9a48', '#a8a850', '#74903e']) : '#4a5fd0', -dx * 0.25, 1, -dz * 0.25); }
+    }
+    for (const [look, kinds] of Object.entries(green)) for (const [kind, list] of Object.entries(kinds)) keep(plant(kind, list, { bend: true }), +look);
+
+    // Lamps on the walls, wherever a chapter has them
+    const lamps = [], busy = new Set([...plan.cast, ...plan.scenes].map(p => plan.key(p.c, p.r)));
+    for (const side of sides) {
+        const kind = MOOD[side.look].lamp, [x, z] = world(side.c, side.r);
+        if (!kind || busy.has(plan.key(side.c, side.r)) || lamps.some(l => Math.hypot(l.x - x, l.z - z) < 3.1 * S)) continue;
+        lamps.push({ ...side, x: x + side.dx * (S / 2 - 0.3), z: z + side.dz * (S / 2 - 0.3), wired: kind[0] === 'wired', color: kind[0] === 'wired' ? '#000' : kind[0], power: kind[1] });
+    }
+    LOOK.forEach((_, look) => {
+        const mine = lamps.filter(l => l.look === look);
+        if (!mine.length) return;
+        const metal = new Kit(true), glass = new Kit(true, true), wired = mine[0].wired;
+        for (const l of mine) {
+            const turn = Math.atan2(-l.dx, -l.dz);
+            metal.place(l.x, 2.3, l.z, turn).add('box', '#6a4c22', 0, -0.12, -0.26, 0.16, 0.42, 0.05).add('cyl', '#8a682e', 0, -0.2, -0.13, 0.04, 0.28, 0.04, Math.PI / 2).add('cyl', '#8a682e', 0, -0.16, 0, 0.2, 0.05, 0.2).add('ring', '#8a682e', 0, 0.2, 0, 0.17, 0.17, 0.17, Math.PI / 2);
+            glass.place(l.x, 2.3, l.z).add('ball', wired ? '#ffd27a' : l.color, 0, 0.03, 0, 0.19, 0.3, 0.19);
+        }
+        scene.add(metal.build());
+        const bulbs = glass.build();
+        for (const b of bulbs.children) for (let i = 0; !wired && i < b.count; i++) b.setColorAt(i, new T.Color(mine[0].color).lerp(new T.Color('#ffffff'), 0.25).multiplyScalar(3));
+        scene.add(bulbs);
+        if (wired) wires = bulbs.children[0].material;
+    });
 
     // Things adrift overhead, chosen to suit the chapter
     const drift = [];
@@ -947,13 +1100,15 @@ function buildMaze(scene, base) {
         scene.add(group);
         return { ...room, x, z, group, move: ROOMS[ORDER[i]](group, state, room.dir), met: false, id: 's' + ORDER[i], title: STORY.titles[i], look: ORDER[i] };
     });
+    // A soft shaft of light over anyone you have not met
+    const beamLight = softBeam(0.42);
     const cast = plan.cast.map(p => {
-        const [x, z] = world(p.c, p.r), person = makeCreature(p, { Kit, GEO, sway, paint, beagle, HAT, base });
+        const [x, z] = world(p.c, p.r), person = makeCreature(p, { Kit, GEO, sway, paint, beagle, HAT, base, FLESHY });
         person.position.set(x - p.fx * 0.75, 0, z - p.fz * 0.75);
         person.home = { x: person.position.x };
         person.rotation.y = Math.atan2(p.fx, p.fz);
         scene.add(person);
-        const beam = new T.Mesh(new T.CylinderGeometry(0.5, 0.9, 15, 14, 1, true), sway(new T.MeshBasicMaterial({ color: '#ffe3a0', transparent: true, opacity: 0.2, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })));
+        const beam = new T.Mesh(new T.CylinderGeometry(0.45, 0.95, 15, 24, 1, true), beamLight);
         beam.position.set(person.position.x, 7.5, person.position.z);
         scene.add(beam);
         return { ...p, x: person.position.x, z: person.position.z, person, beam, met: false, won: false, bow: 0 };
@@ -967,6 +1122,22 @@ function buildMaze(scene, base) {
     });
     const dog = beagle();
     scene.add(dog);
+    const under = new T.Mesh(new T.CircleGeometry(0.62, 20).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+        vertexShader: 'varying vec2 q; void main() { q = position.xz / 0.62; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec2 q; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.6 * exp(-dot(q, q) * 4.0) * (1.0 - dot(q, q))); }' }));
+    under.scale.set(0.8, 1, 1.25);
+    under.position.y = 0.02;
+    dog.add(under);
+
+    const all = [...heights.keys()].map(k => k.split(',').map(Number));
+    bakeMaze({
+        S, cols: Math.max(...all.map(a => a[0])) + 1, rows: Math.max(...all.map(a => a[1])) + 1, sun: SUN,
+        // Anyone waiting in a dark chapter gets a light of their own, just in front of them
+        lamps: [...lamps, ...cast.map(p => ({ p, look: plan.open.get(plan.key(p.c, p.r)) })).filter(q => MOOD[q.look].lamp).map(({ p }) => ({ x: p.x + p.fx * 0.9, z: p.z + p.fz * 0.9, color: '#ffe0b8', power: 0.42 }))],
+        isOpen: (c, r) => plan.open.has(plan.key(c, r)), wallHeight: (c, r) => heights.get(plan.key(c, r)) ?? 4,
+        things: [...cast.map(p => ({ x: p.x, z: p.z, r: 0.75, h: 2.2 })), ...rooms.map(p => ({ x: p.x, z: p.z, r: 1.5 })),
+            ...scenes.flatMap(p => [-1.24, 1.24].map(a => ({ x: p.x + p.fz * a, z: p.z + p.fx * a, r: 0.3 })))]
+    });
     // A tall figure who stands at the far end of a passage, and then doesn't
     const shade = new T.Group();
     const sk = new Kit(true), dim = '#0d1512';
@@ -988,7 +1159,7 @@ function buildMaze(scene, base) {
     rooms.forEach((room, i) => { tour.push(room); tour.push(...[...cast, ...scenes].filter(p => p.leg === i).sort((a, b) => a.deep - b.deep)); });
     for (const stop of tour) stop.steps = plan.stepsTo(stop.person || stop.scene ? stop.c : stop.c - stop.dir, stop.r);
 
-    return { plan, world, rooms, cast, scenes, tour, dog, shade, marker, drift, dome, hemi, sun, state, cellOf: (x, z) => [Math.round(x / S), Math.round(z / S)] };
+    return { plan, world, rooms, cast, scenes, tour, dog, shade, marker, drift, dome, hemi, sun, motes, parts, wires, under, state, cellOf: (x, z) => [Math.round(x / S), Math.round(z / S)] };
 }
 
 // ===== Sound: a river, then a music box that is slightly wrong =====
@@ -1098,9 +1269,15 @@ const HUD_CSS = `
 export function start({ root, voice, audio, base, raf, wake }) {
     document.head.append(Object.assign(document.createElement('style'), { textContent: HUD_CSS }));
     const touch = matchMedia('(pointer: coarse)').matches;
-    const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     let sharp = Math.min(devicePixelRatio || 1, touch ? 1.75 : 2);
     renderer.setPixelRatio(sharp);
+    const big = !touch && Math.min(screen.width, screen.height) > 600; // computers get more leaves and finer light
+    const finish = makeFinish(renderer, big ? 2 : 1);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false; // nothing that casts one moves, so once is enough
+    renderer.shadowMap.needsUpdate = true;
     root.append(renderer.domElement);
     root.insertAdjacentHTML('beforeend', `
         <div class="hc-fade"></div>
@@ -1119,12 +1296,13 @@ export function start({ root, voice, audio, base, raf, wake }) {
     const sound = buildSound(audio, base);
 
     const vistaScene = new T.Scene();
-    const vista = buildVista(vistaScene);
+    const vista = buildVista(vistaScene, big);
     let fallScene, fall, mazeScene, maze;
 
     const size = () => {
         const w = innerWidth, h = innerHeight;
         renderer.setSize(w, h, false);
+        finish.size();
         camera.aspect = w / h;
         camera.fov = w < h ? 78 : 66; // tall screens need a wider view
         camera.updateProjectionMatrix();
@@ -1552,13 +1730,30 @@ export function start({ root, voice, audio, base, raf, wake }) {
         // Ease the light and haze toward the chapter you are standing in
         const mood = LOOK[plan.open.get(plan.key(c, r)) ?? 0], ease = first ? 1 : Math.min(1, dt * 0.9);
         first = false;
+        const air = MOOD[LOOK.indexOf(mood)], slide = (u, v) => { u.value = lerp(u.value, v, ease); };
         mazeScene.fog.color.lerp(tint.set(mood.haze), ease);
         mazeScene.background.copy(mazeScene.fog.color);
-        maze.dome.material.uniforms.low.value.copy(mazeScene.fog.color);
-        maze.dome.material.uniforms.high.value.lerp(tint.set(mood.top), ease);
+        LIGHT.hcLow.value.copy(mazeScene.fog.color);
+        LIGHT.hcHigh.value.lerp(tint.set(mood.top), ease);
         maze.dome.position.set(me.x, 0, me.z);
-        maze.hemi.intensity = lerp(maze.hemi.intensity, mood.light + (mood === LOOK[2] ? state.power * 1.1 : 0), ease);
-        SWAY.uBend.value = lerp(SWAY.uBend.value, calm ? 0 : mood.bend, ease);
+        slide(maze.dome.material.uniforms.cloud, air.cloud);
+        slide(maze.dome.material.uniforms.stars, air.stars || 0);
+        maze.hemi.intensity = lerp(maze.hemi.intensity, air.fill + (mood === LOOK[2] ? state.power * 0.5 : 0), ease);
+        maze.sun.color.lerp(tint.set(air.sun[0]), ease);
+        maze.sun.intensity = lerp(maze.sun.intensity, air.sun[1], ease);
+        LIGHT.hcSunColor.value.copy(maze.sun.color).multiplyScalar(maze.sun.intensity / Math.PI);
+        slide(LIGHT.hcDapple, air.dapple);
+        beamStrength = lerp(beamStrength, air.shaft, ease);
+        LIGHT.hcPower.value = state.power;
+        LIGHT.hcLampUp.value = calm ? 1 : 0.94 + 0.06 * Math.sin(clock * 9) * Math.sin(clock * 5.3); // flames breathe a little
+        if (maze.wires) maze.wires.color.setScalar(0.12 + state.power * 1.3);
+        const dust = maze.motes.own, [color, drop, blink, large, amount] = air.motes;
+        dust.color.value.lerp(tint.set(color), ease);
+        slide(dust.live, blink); slide(dust.size, large); slide(dust.amount, amount);
+        dust.drop.value = drop; // changing this slowly would send every speck flying
+        dust.tall.value = innerHeight * sharp;
+        for (const p of maze.parts) p.mesh.visible = Math.hypot(p.at.x - me.x, p.at.z - me.z) < p.r + 40;
+        LIGHT.uBend.value = lerp(LIGHT.uBend.value, calm ? 0 : mood.bend, ease);
         sound.step(true, mood === LOOK[5] || mood === LOOK[8] || mood === LOOK[11]);
         sound.whisper(mood === LOOK[11]);
         // The lamps in Johnson City dip now and then, as if someone is thinking about you
@@ -1566,13 +1761,13 @@ export function start({ root, voice, audio, base, raf, wake }) {
         camera.position.set(me.x, 1.65 + Math.sin(me.bob * 2) * 0.035, me.z);
         camera.rotation.set(me.pitch, me.yaw, 0);
     }
-    let first = true;
+    let first = true, beamStrength = 1;
     const tint = new T.Color();
 
     function step(dt) {
         clock += dt;
         since += dt;
-        SWAY.uTime.value = clock;
+        LIGHT.uTime.value = clock;
         narrate(dt);
         if (battle) battle.step(dt);
         fade = fadeTo > fade ? Math.min(fadeTo, fade + dt * fadeSpeed) : Math.max(fadeTo, fade - dt * fadeSpeed);
@@ -1588,23 +1783,32 @@ export function start({ root, voice, audio, base, raf, wake }) {
             camera.rotation.set(me.pitch - 0.1 - smooth(0.7, 2, go) * 0.8, me.yaw - 0.12, 0);
             if (ready && phase === 'river' && since > 5) $('.hc-go').hidden = false;
             // Build the maze quietly while the river is on screen
-            if (ready && !maze && since > 1.5 && phase === 'river') { mazeScene = new T.Scene(); maze = buildMaze(mazeScene, base); }
+            if (ready && !maze && since > 1.5 && phase === 'river') { mazeScene = new T.Scene(); maze = buildMaze(mazeScene, base, big); warmUp(); }
             if (phase === 'step' && since > 2.1) beginFall();
         } else if (phase === 'fall') {
             fall.step(clock, dt);
             camera.position.set(Math.sin(clock * 0.7) * 0.8, 0, Math.cos(clock * 0.6) * 0.8);
             camera.rotation.set(-Math.PI / 2 + Math.sin(clock * 0.5) * 0.12, 0, calm ? 0 : clock * 0.25);
             if (since > 5.2) fadeTo = 1;
-            if (since > 6.2 && fade >= 1) { if (!maze) { mazeScene = new T.Scene(); maze = buildMaze(mazeScene, base); } beginMaze(); }
+            if (since > 6.2 && fade >= 1) { if (!maze) { mazeScene = new T.Scene(); maze = buildMaze(mazeScene, base, big); } beginMaze(); }
         } else if (phase === 'maze') mazeStep(dt);
+    }
+    // Get the maze's materials ready while you look at the river, so it does not stutter later
+    function warmUp() {
+        renderer.setRenderTarget(finish.level ? finish.target : null);
+        renderer.compile(mazeScene, camera);
+        renderer.setRenderTarget(null);
     }
     function draw() {
         if (phase === 'end' && fade >= 1) return;
-        renderer.render(phase === 'fall' ? fallScene : phase === 'maze' || phase === 'end' ? mazeScene : vistaScene, camera);
+        const inMaze = phase === 'maze' || phase === 'end', river = !inMaze && phase !== 'fall';
+        if (river) { LIGHT.hcSunDir.value.set(-0.32, 0.17, -1).normalize(); LIGHT.hcSunColor.value.set('#ffb060').multiplyScalar(1.5); }
+        else if (inMaze) LIGHT.hcSunDir.value.copy(SUN).normalize();
+        finish.draw(phase === 'fall' ? fallScene : inMaze ? mazeScene : vistaScene, camera, inMaze ? 'maze' : river ? 'sky' : 'plain', inMaze ? beamStrength : 0.5);
     }
 
     const api = {
-        manual: false, step, draw, info: renderer.info,
+        manual: false, step, draw, info: renderer.info, finish,
         get phase() { return phase; }, get maze() { return maze; }, me, setFollow, get battle() { return battle; },
         arrive() { ready = true; since = 0; sound.river(0.5); say('vista'); }
     };
@@ -1616,7 +1820,12 @@ export function start({ root, voice, audio, base, raf, wake }) {
         if (api.manual || document.hidden) return;
         // If the phone is struggling, draw a little softer
         slow = real > 30 && real < 400 ? slow + 1 : Math.max(0, slow - 1);
-        if (slow > 45 && sharp > 0.8) { sharp *= 0.8; renderer.setPixelRatio(sharp); size(); slow = 0; }
+        if (slow > 45) {
+            if (sharp > 1) { sharp = Math.max(1, sharp * 0.8); renderer.setPixelRatio(sharp); size(); }
+            else if (finish.level) { finish.level = 0; size(); } // still struggling: skip the shafts and glow
+            else if (sharp > 0.7) { sharp *= 0.85; renderer.setPixelRatio(sharp); size(); }
+            slow = 0;
+        }
         step(dt);
         draw();
     }

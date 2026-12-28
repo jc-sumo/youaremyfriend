@@ -8,13 +8,13 @@ const FLESH = '#c98a74', RAW = '#8e3a36', BONE = '#efe4cc', DARK = '#1a1215';
 const NO_FACE = ['gossip', 'revival', 'dogs'];
 const MOUTH = 0.18; // how far up the face drawing the mouth sits
 
-export function makeCreature(p, { Kit, GEO, sway, beagle, HAT, base }) {
+export function makeCreature(p, { Kit, GEO, sway, beagle, HAT, base, FLESHY }) {
     const it = new T.Group(), moves = [];
     // Set by the game: talking (0 or 1), hurt (fades from 1), calm (1 once you have won)
     const mood = it.mood = { talking: 0, hurt: 0, calm: 0 };
     const tone = (toward, much) => '#' + new T.Color(p.color).lerp(new T.Color(toward), much).getHexString();
     const coat = p.color, deep = tone('#000000', 0.5);
-    const kit = () => new Kit(true);
+    const kit = () => new Kit(true, false, FLESHY);
     const part = (k, x = 0, y = 0, z = 0, parent = it) => { const g = k.build(parent); g.position.set(x, y, z); return g; };
     const eye = (k, x, y, z, s = 0.16, iris = '#1a1512') => k.add('ball', '#fffdf5', x, y, z, s, s * 1.15, s * 0.7).add('ball', iris, x, y, z + s * 0.27, s * 0.5, s * 0.58, s * 0.3);
 
@@ -23,7 +23,7 @@ export function makeCreature(p, { Kit, GEO, sway, beagle, HAT, base }) {
     const skin = new T.CanvasTexture(canvas);
     skin.colorSpace = T.SRGBColorSpace;
     skin.anisotropy = 4;
-    const faceMaterial = sway(new T.MeshLambertMaterial({ map: skin, emissive: '#ffffff', emissiveMap: skin, emissiveIntensity: 0.45, alphaTest: 0.5, side: T.DoubleSide }));
+    const faceMaterial = sway(new T.MeshLambertMaterial({ map: skin, emissive: '#ffffff', emissiveMap: skin, emissiveIntensity: 0.2, alphaTest: 0.5, side: T.DoubleSide }));
 
     // A piece of the face, curved like a mask. u and v run 0 to 1 across the drawing
     function patch(u0, u1, v0, v1, bulge = 0.24) {

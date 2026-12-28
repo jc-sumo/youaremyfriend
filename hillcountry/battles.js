@@ -8,11 +8,38 @@ const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0;
 
 // Drawing helpers. The board runs from -1 to 1 in both directions
 function brush(g) {
+    // Light from the upper left, over anything solid and big enough to notice
+    const solid = c => c[0] === '#';
+    const shade = (x, y, r) => {
+        const q = g.createRadialGradient(x - r * 0.4, y - r * 0.5, r * 0.1, x, y, r * 1.25);
+        q.addColorStop(0, 'rgba(255,250,230,0.42)'); q.addColorStop(0.45, 'rgba(255,250,230,0)'); q.addColorStop(1, 'rgba(10,4,20,0.5)');
+        g.fillStyle = q; g.fill();
+    };
     const b = {
-        circle(x, y, r, color, line) { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); if (line) { g.strokeStyle = color; g.lineWidth = line; g.stroke(); } else { g.fillStyle = color; g.fill(); } },
-        box(x, y, w, h, color, line) { if (line) { g.strokeStyle = color; g.lineWidth = line; g.strokeRect(x - w / 2, y - h / 2, w, h); } else { g.fillStyle = color; g.fillRect(x - w / 2, y - h / 2, w, h); } },
+        circle(x, y, r, color, line) { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); if (line) { g.strokeStyle = color; g.lineWidth = line; g.stroke(); } else {
+            if (r > 0.035 && solid(color)) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.save(); g.translate(0.012, 0.022); g.fill(); g.restore(); g.beginPath(); g.arc(x, y, r, 0, TAU); }
+            g.fillStyle = color; g.fill(); if (r > 0.035 && solid(color)) shade(x, y, r);
+        } },
+        box(x, y, w, h, color, line) { if (line) { g.strokeStyle = color; g.lineWidth = line; g.strokeRect(x - w / 2, y - h / 2, w, h); } else {
+            const small = Math.min(w, h);
+            if (small < 0.05 || !g.roundRect) { g.fillStyle = color; g.fillRect(x - w / 2, y - h / 2, w, h); return; }
+            const r = Math.min(0.035, small * 0.2);
+            if (solid(color)) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.roundRect(x - w / 2 + 0.01, y - h / 2 + 0.022, w, h, r); g.fill(); }
+            g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); g.fillStyle = color; g.fill();
+            if (!solid(color)) return;
+            const q = g.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+            q.addColorStop(0, 'rgba(255,250,230,0.24)'); q.addColorStop(0.3, 'rgba(255,250,230,0)'); q.addColorStop(1, 'rgba(10,4,20,0.26)');
+            g.fillStyle = q; g.fill();
+        } },
         line(x1, y1, x2, y2, color, width = 0.03) { g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); },
-        poly(points, color) { g.fillStyle = color; g.beginPath(); points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); },
+        poly(points, color) { g.fillStyle = color; g.beginPath(); points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
+            if (!solid(color)) return;
+            const ys = points.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys);
+            if (hi - lo < 0.05) return;
+            const q = g.createLinearGradient(0, lo, 0, hi);
+            q.addColorStop(0, 'rgba(255,250,230,0.28)'); q.addColorStop(0.4, 'rgba(255,250,230,0)'); q.addColorStop(1, 'rgba(10,4,20,0.35)');
+            g.fillStyle = q; g.fill();
+        },
         arc(x, y, r, from, to, color, width) { g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'butt'; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); },
         text(s, x, y, size, color = INK, max) { // drawn large and scaled down, because tiny font sizes are unreliable
             g.save(); g.translate(x, y); g.scale(size / 40, size / 40); g.fillStyle = color; g.font = 'bold 40px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 0, max ? max * 40 / size : undefined); g.restore();
@@ -557,11 +584,16 @@ export function startBattle(id, { root, onHit, onMiss, onWin, onDone }) {
             const d = canvas.width / innerWidth;
             g.setTransform(d, 0, 0, d, 0, 0);
             g.clearRect(0, 0, innerWidth, innerHeight);
-            g.fillStyle = a.sting > 0 && !rules.calm ? 'rgba(90,16,14,0.82)' : 'rgba(14,10,8,0.78)';
-            g.fillRect(cx - size - 10, cy - size - 10, size * 2 + 20, size * 2 + 20);
-            g.strokeStyle = a.flash > 0 ? GREEN : GOLD;
-            g.lineWidth = 2;
-            g.strokeRect(cx - size - 10, cy - size - 10, size * 2 + 20, size * 2 + 20);
+            // The board: dark baize in a brass frame
+            const x0 = cx - size - 10, y0 = cy - size - 10, wide = size * 2 + 20, sting = a.sting > 0 && !rules.calm;
+            const slab = (out, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x0 - out, y0 - out, wide + out * 2, wide + out * 2, r); else g.rect(x0 - out, y0 - out, wide + out * 2, wide + out * 2); };
+            const cloth = g.createRadialGradient(cx, cy - size * 0.3, size * 0.2, cx, cy, size * 1.5);
+            cloth.addColorStop(0, sting ? 'rgba(124,30,24,0.9)' : 'rgba(52,40,34,0.9)'); cloth.addColorStop(1, sting ? 'rgba(50,8,8,0.95)' : 'rgba(12,8,8,0.95)');
+            slab(0, 6); g.fillStyle = cloth; g.fill();
+            const brass = g.createLinearGradient(x0, y0, x0 + wide, y0 + wide);
+            [[0, '#fbe6b0'], [0.3, '#a87a36'], [0.55, '#f1cd86'], [1, '#7a5222']].forEach(([at, c]) => brass.addColorStop(at, a.flash > 0 ? GREEN : c));
+            slab(2, 8); g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 7; g.stroke();
+            g.strokeStyle = brass; g.lineWidth = 4; g.stroke();
             g.save();
             g.beginPath(); g.rect(cx - size - 9, cy - size - 9, size * 2 + 18, size * 2 + 18); g.clip();
             g.translate(cx, cy);
