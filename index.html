@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
     <title>You Are My Friend - Movie Trailer Experience</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Montserrat:wght@300;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Cinzel:wght@400;700&family=Montserrat:wght@300;700&display=swap');
         
         * {
             margin: 0;
@@ -312,7 +312,7 @@
             width: 10px;
             height: 10px;
             background: #ffd700;
-            animation: confettiFall 3s linear infinite;
+            animation: confettiFall 3s linear infinite backwards; /* backwards: wait above the screen, not in the middle */
         }
 
         .confetti:nth-child(odd) {
@@ -574,6 +574,34 @@
             transition: opacity 0.3s ease;
         }
         .beta-spray.speaking { opacity: 1; }
+
+        /* ===== LAN friends: a comic book. The party itself is in lan.js ===== */
+        body.lan-party { --lan-tall: clamp(130px, 27dvh, 270px); }
+        body.lan-party:not(.christmas):not(.boxing-day) {
+            background: radial-gradient(ellipse at 50% 100%, #ff9a6b 0%, #b04a9a 38%, #4a2a86 72%, #22154a 100%);
+        }
+        body.lan-party:not(.christmas):not(.boxing-day) .stars { /* printed dots */
+            animation: none;
+            opacity: 0.3;
+            background-image: radial-gradient(circle, #1a0b38 1.7px, transparent 2.1px);
+            background-size: 9px 9px;
+        }
+        body.lan-party:not(.boxing-day) :is(.name-text, .title-text, .final-text, .subtitle-text, .start-button, #startTitle) {
+            font-family: 'Bangers', 'Comic Sans MS', cursive !important;
+            font-weight: 400;
+            letter-spacing: 2px;
+        }
+        body.lan-party:not(.boxing-day) :is(.name-text, .title-text, .final-text, .subtitle-text, #startTitle) {
+            background: none !important;
+            -webkit-text-fill-color: currentColor !important;
+            text-shadow: -2px -2px 0 #111, 2px -2px 0 #111, -2px 2px 0 #111, 2px 2px 0 #111, 0 3px 0 #111, 5px 6px 0 #111 !important;
+        }
+        body.lan-party:not(.boxing-day) :is(.name-text, .title-text, #startTitle) { color: #ffd93b; }
+        body.lan-party:not(.boxing-day) .subtitle-text { color: #fff; }
+        body.lan-party:not(.boxing-day) .final-text { color: #b6f03c; }
+        body.lan-party:not(.boxing-day) .start-button { border: 4px solid #111; border-radius: 14px; background: #e8362c; box-shadow: 6px 7px 0 #111; }
+        /* Everything moves up to make room for the desks */
+        body.lan-party:not(.boxing-day) .animation-container { height: calc(100% - var(--lan-tall) * 0.8); }
 
         /* ===== Boxing Day: Lord Crumbleigh and his leftovers ===== */
         body.boxing-day {
@@ -837,6 +865,7 @@
         //   stands   -> fourth line of the trailer
         //   footnote -> the fine print, only shown on Boxing Day
         //   climbing -> add climbing: true for the beta spray and the falling climber
+        //   lan      -> add lan: true for the basement, the pizza and the closet (see lan.js)
         //   plural   -> add plural: true for a group ("A few people" instead of "One person")
         const RELATIONSHIPS = {
             friend:      { label: 'Friend',      world: 'Where friendship matters...',          stands: 'Stands above the rest...',             footnote: 'Offer valid today only. Not redeemable at the house.' },
@@ -845,6 +874,8 @@
             climbingfriends:       { label: 'Climbing Friends',       world: 'Where everything is soft for the grade...', stands: 'Flashed it on the ninth try...',        footnote: 'Clean it before you lead on it.', climbing: true, plural: true },
             climbingacquaintance:  { label: 'Climbing Acquaintance',  world: 'Where nobody asked for beta...',            stands: 'Gave the beta anyway...',               footnote: 'I know your project, not your name.', climbing: true },
             climbingacquaintances: { label: 'Climbing Acquaintances', world: 'Where nobody asked for beta...',            stands: 'Gave the beta anyway...',               footnote: 'I know your projects, not your names.', climbing: true, plural: true },
+            lanfriend:             { label: 'LAN Friend',             world: 'Where the toys are hidden in the closet...', stands: 'Dealt it, and denied it...',           footnote: 'You were told LAWN party. You may stand on the lawn.', lan: true },
+            lanfriends:            { label: 'LAN Friends',            world: 'Where the toys are hidden in the closet...', stands: 'Dealt it, and denied it...',           footnote: 'You were told LAWN party. You may stand on the lawn.', lan: true, plural: true },
             acquaintance:          { label: 'Acquaintance',          world: 'Where a polite nod is enough...',       stands: 'Is probably named that...',            footnote: 'We have met four times. I shall introduce myself again.' },
             acquaintances:         { label: 'Acquaintances',         world: 'Where a polite nod is enough...',       stands: 'Are probably named that...',           footnote: 'We have met four times. I shall introduce myself again.', plural: true },
             brother:     { label: 'Brother',     world: 'Where brotherhood is forever...',      stands: 'Always called shotgun...',             footnote: 'I got the estate. You got the sock.' },
@@ -874,7 +905,7 @@
 
         // Other spellings that point at the same entry
         const RELATIONSHIP_ALIASES = {
-            bff: 'bestfriend', bro: 'brother', sis: 'sister', cuz: 'cousin',
+            lan: 'lanfriends', lanparty: 'lanfriends', bff: 'bestfriend', bro: 'brother', sis: 'sister', cuz: 'cousin',
             mother: 'mom', father: 'dad', spouse: 'partner',
             auntie: 'aunt', grandmother: 'grandma', grandfather: 'grandpa', neighbour: 'neighbor', neighbours: 'neighbors'
         };
@@ -919,9 +950,13 @@
                 stands: found[found.length - 1].stands,
                 footnote: found[0].footnote,
                 plural: found.some(r => r.plural),
-                climbing: found.some(r => r.climbing)
+                climbing: found.some(r => r.climbing),
+                lan: found.some(r => r.lan)
             };
         }
+
+        // For the middle of a sentence. "LAN" stays in capitals
+        const lowerLabel = rel => rel.label.toLowerCase().replace(/\blan\b/g, 'LAN');
 
         function shouldShowBoxingDay() {
             return getParams().has('boxingday');
@@ -960,6 +995,13 @@
             set('text4', rel.stands);
             set('text5', headline);
 
+            if (rel.lan) {
+                document.body.classList.add('lan-party');
+                set('startTagline', 'Shove the toys in the closet. They\'re here.');
+                set('startButton', 'Join Game');
+                set('text1', 'In a finished basement...');
+            }
+
             // Boxing Day's wording wins if both are on
             if (shouldShowChristmas()) {
                 document.body.classList.add('christmas');
@@ -974,7 +1016,7 @@
                 set('startButton', 'Accept Charity');
                 set('text1', 'In a very large house...');
                 set('text2', 'With far too much goose...');
-                set('text3', `${rel.plural ? 'Some' : 'One'} poor ${rel.label.toLowerCase()}`);
+                set('text3', `${rel.plural ? 'Some' : 'One'} poor ${lowerLabel(rel)}`);
                 set('text4', `${rel.plural ? 'Were' : 'Was'} allowed up to the gate...`);
                 set('text5', headline + '*');
                 set('footnoteText', '* ' + rel.footnote);
@@ -1125,7 +1167,19 @@
 
             // Climbing extra: a doomed climber and a steady stream of beta
             if (getRelationship().climbing) {
-                setTimeout(() => startClimbing(userName, !showBoxingDay), 13000);
+                // At a LAN party the guys do the talking, climbing advice included
+                setTimeout(() => startClimbing(userName, !showBoxingDay && !getRelationship().lan), 13000);
+            }
+
+            // LAN extra: the basement fills up
+            if (getRelationship().lan) {
+                const Sound = window.AudioContext || window.webkitAudioContext;
+                const audio = Sound ? new Sound() : null; // made during the tap, or phones keep it silent
+                const party = import('./lan.js');
+                setTimeout(() => party.then(m => m.startLan({
+                    name: userName, audio, quiet: showBoxingDay,
+                    more: getRelationship().climbing ? BETA_SPRAY.slice(0, 8) : []
+                })).catch(error => console.log('The LAN party did not load:', error)), 12600);
             }
 
             // Boxing Day extra: his lordship appears and distributes leftovers
@@ -1615,6 +1669,15 @@
             'I own the mountain, {name}. Do keep off the holds.'
         ];
 
+        // And to anyone who came for the LAN party
+        const LORD_LAN_REMARKS = [
+            'You all sat in one cellar on purpose, {name}?',
+            'That smell. Is it the poverty or the pizza?',
+            'I also keep grown men in my basement. Mine polish.',
+            'Twelve men and not one servant. Who presses the buttons?',
+            'It was not the chair, {name}. We both know chairs.'
+        ];
+
         function startClimbing(name, showSpray) {
             // A climber works up the right-hand edge, pumps out, and whips
             const climber = document.createElement('div');
@@ -1724,11 +1787,10 @@
             </svg>`;
 
         function startBoxingDay(name, rel) {
-            // Climbers get their own insults, alternating with the usual ones
-            const remarks = rel.climbing
-                ? LORD_REMARKS.flatMap((line, i) => (LORD_CLIMBING_REMARKS[i] ? [LORD_CLIMBING_REMARKS[i], line] : [line]))
-                : LORD_REMARKS;
-            const fill = line => line.replaceAll('{name}', name).replaceAll('{rel}', rel.label.toLowerCase());
+            // Climbers and gamers get their own insults, alternating with the usual ones
+            const special = [...(rel.lan ? LORD_LAN_REMARKS : []), ...(rel.climbing ? LORD_CLIMBING_REMARKS : [])];
+            const remarks = LORD_REMARKS.flatMap((line, i) => (special[i] ? [special[i], line] : [line]));
+            const fill = line => line.replaceAll('{name}', name).replaceAll('{rel}', lowerLabel(rel));
             const make = (cls, id) => {
                 const el = document.createElement('div');
                 el.className = cls;
@@ -2081,7 +2143,7 @@
         // What the relationship dropdown lists. New RELATIONSHIPS entries go here too;
         // the "Groups" section fills itself in with every plural.
         const RELATIONSHIP_MENU = {
-            'Friends': ['friend', 'bestfriend', 'climbingfriend', 'climbingacquaintance', 'acquaintance'],
+            'Friends': ['friend', 'bestfriend', 'climbingfriend', 'climbingacquaintance', 'lanfriend', 'acquaintance'],
             'Family': ['mom', 'mum', 'dad', 'parent', 'brother', 'sister', 'sibling', 'son', 'daughter', 'wife', 'husband',
                        'partner', 'cousin', 'aunt', 'uncle', 'niece', 'nephew', 'grandma', 'nana', 'grandpa', 'inlaw'],
             'Everyone else': ['neighbor', 'coworker', 'boss', 'nemesis'],

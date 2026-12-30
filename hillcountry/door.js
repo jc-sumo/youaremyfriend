@@ -1,8 +1,8 @@
-// The way in. After the music has looped 10 times, a figure in a hat starts to
+// The way in. After the music has looped twice (about a minute), a figure in a hat starts to
 // flicker on screen, closer and closer to a small door. The door leads to game.js.
 // To skip the wait while testing, add &lbj to a card's link.
 (() => {
-    const LOOPS_BEFORE_GHOST = 10;
+    const LOOPS_BEFORE_GHOST = 2;
     const GHOST_EVERY_MS = 3000;   // time between sightings, until the door is out
     const HINT_EVERY_MS = 9000;    // after that he just points now and then
     const BASE = new URL('.', document.currentScript.src).href;
