@@ -575,6 +575,33 @@
         }
         .beta-spray.speaking { opacity: 1; }
 
+        /* ===== New Year's ===== */
+        body.newyear:not(.christmas):not(.boxing-day):not(.lan-party) {
+            background: radial-gradient(ellipse at 50% 30%, #2b2a6b 0%, #12123a 50%, #05050f 100%);
+        }
+        body.newyear:not(.christmas):not(.boxing-day):not(.lan-party) .name-text {
+            background-image: linear-gradient(45deg, #ffe9a8, #ffc93c 45%, #fff6dc);
+            text-shadow: none;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+        }
+        body.newyear:not(.christmas):not(.boxing-day) #birthdayText { color: #ffe08a !important; }
+        .midnight {
+            position: fixed;
+            top: max(26px, 5vh);
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-weight: 700;
+            font-size: clamp(1.4rem, 5vw, 2.6rem);
+            font-variant-numeric: tabular-nums;
+            color: #ffe08a;
+            text-shadow: 0 2px 10px #000;
+            pointer-events: none;
+            z-index: 45;
+        }
+        .midnight small { display: block; font-size: 0.8rem; font-weight: 300; color: #fff; }
+        .midnight.soon { font-size: clamp(4rem, 20vw, 9rem); line-height: 1; }
+
         /* ===== LAN friends: a comic book. The party itself is in lan.js ===== */
         body.lan-party { --lan-tall: clamp(130px, 27dvh, 270px); }
         body.lan-party:not(.christmas):not(.boxing-day) {
@@ -865,6 +892,7 @@
         //   stands   -> fourth line of the trailer
         //   footnote -> the fine print, only shown on Boxing Day
         //   climbing -> add climbing: true for the beta spray and the falling climber
+        //   former   -> add former: true for messages from the old office
         //   lan      -> add lan: true for the basement, the pizza and the closet (see lan.js)
         //   plural   -> add plural: true for a group ("A few people" instead of "One person")
         const RELATIONSHIPS = {
@@ -899,12 +927,14 @@
             inlaw:       { label: 'In-Law',      world: 'Where vows have side effects...',      stands: 'Came with the marriage...',            footnote: 'In law only.' },
             neighbor:    { label: 'Neighbor',    world: 'Where fences make good friends...',    stands: 'Still has my ladder...',               footnote: 'The hedge will be going higher.' },
             coworker:    { label: 'Coworker',    world: 'Where this could be an email...',      stands: 'Forgot to unmute...',                  footnote: 'In lieu of a bonus.' },
+            formercoworker: { label: 'Former Coworker', world: 'Where we no longer share a calendar...', stands: 'Got out before the reorg...',      footnote: 'Your badge no longer opens the gate.', former: true },
             boss:        { label: 'Boss',        world: 'Where deadlines loom...',              stands: 'Has a quick question...',              footnote: 'How the tables have turned.' },
             nemesis:     { label: 'Nemesis',     world: 'Where grudges never die...',           stands: 'Knows what they did...',               footnote: 'I had the leftovers seasoned especially.' }
         };
 
         // Other spellings that point at the same entry
         const RELATIONSHIP_ALIASES = {
+            excoworker: 'formercoworker', excoworkers: 'formercoworkers', formercolleague: 'formercoworker', formercolleagues: 'formercoworkers',
             lan: 'lanfriends', lanparty: 'lanfriends', bff: 'bestfriend', bro: 'brother', sis: 'sister', cuz: 'cousin',
             mother: 'mom', father: 'dad', spouse: 'partner',
             auntie: 'aunt', grandmother: 'grandma', grandfather: 'grandpa', neighbour: 'neighbor', neighbours: 'neighbors'
@@ -920,7 +950,7 @@
         const PLURAL_LABELS = { boss: ['bosses', 'Bosses'], nemesis: ['nemeses', 'Nemeses'] };
         for (const id of ['friend', 'bestfriend', 'brother', 'sister', 'sibling', 'cousin', 'mom', 'dad', 'parent',
                           'son', 'daughter', 'aunt', 'uncle', 'niece', 'nephew', 'grandma', 'grandpa', 'inlaw',
-                          'neighbor', 'coworker', 'boss', 'nemesis']) {
+                          'neighbor', 'coworker', 'formercoworker', 'boss', 'nemesis']) {
             const one = RELATIONSHIPS[id];
             const [flag, label] = PLURAL_LABELS[id] || [id + 's', one.label + 's'];
             const stands = one.stands.replace(/^\w+/, v => PLURAL_VERBS[v] || v).replace('his eyes', 'their eyes').replace('Still has', 'Still have');
@@ -951,7 +981,8 @@
                 footnote: found[0].footnote,
                 plural: found.some(r => r.plural),
                 climbing: found.some(r => r.climbing),
-                lan: found.some(r => r.lan)
+                lan: found.some(r => r.lan),
+                former: found.some(r => r.former)
             };
         }
 
@@ -967,9 +998,22 @@
             return params.has('christmas') || params.has('xmas');
         }
 
+        function shouldShowNewYear() {
+            const params = getParams();
+            return ['newyear', 'newyears', 'nye'].some(flag => params.has(flag));
+        }
+
+        // "Happy New Year!" goes on the end of whatever else is being celebrated
+        function getGreetingText(showBirthday, showPrimeDay, showBoxingDay, showChristmas) {
+            const others = showBirthday || showPrimeDay || showBoxingDay || showChristmas
+                ? getHolidayText(showBirthday, showPrimeDay, showBoxingDay, showChristmas) : '';
+            if (!shouldShowNewYear()) return others;
+            return others ? others.replace('!', '') + ' & Happy New Year!' : 'Happy New Year!';
+        }
+
         // Joins whichever holidays are on: "Happy Prime/Boxing/Birthday!"
         // Christmas goes in front: "Merry Christmas & Happy Birthday!"
-        function getGreetingText(showBirthday, showPrimeDay, showBoxingDay, showChristmas) {
+        function getHolidayText(showBirthday, showPrimeDay, showBoxingDay, showChristmas) {
             const days = [];
             if (showPrimeDay) days.push('Prime');
             if (showBoxingDay) days.push('Boxing');
@@ -1000,6 +1044,14 @@
                 set('startTagline', 'Shove the toys in the closet. They\'re here.');
                 set('startButton', 'Join Game');
                 set('text1', 'In a finished basement...');
+            }
+
+            if (shouldShowNewYear()) {
+                const now = new Date();
+                document.body.classList.add('newyear');
+                set('startTagline', 'New year. Same you. Approved anyway.');
+                set('startButton', 'Drop the Ball');
+                set('text1', now.getMonth() === 11 ? `In the final hours of ${now.getFullYear()}...` : `In the year ${now.getFullYear()}...`);
             }
 
             // Boxing Day's wording wins if both are on
@@ -1064,7 +1116,7 @@
             const showPrimeDay = shouldShowPrimeDay();
             const showBoxingDay = shouldShowBoxingDay();
             const showChristmas = shouldShowChristmas();
-            const showGreeting = showBirthday || showPrimeDay || showBoxingDay || showChristmas;
+            const showGreeting = showBirthday || showPrimeDay || showBoxingDay || showChristmas || shouldShowNewYear();
 
             const greeting = getGreetingText(showBirthday, showPrimeDay, showBoxingDay, showChristmas);
             document.getElementById('birthdayText').textContent = greeting;
@@ -1165,6 +1217,15 @@
                 if (!showBoxingDay) checkTheList(14300); // Boxing Day needs the fine print
             }
 
+            // New Year's: a real countdown if it is still December 31
+            if (shouldShowNewYear() && !showBoxingDay) setTimeout(startMidnight, 11500);
+
+            // Former coworkers: word from the old office, unless someone else is already talking
+            const who = getRelationship();
+            if (who.former && !showBoxingDay && !who.lan && !who.climbing) {
+                setTimeout(() => startOfficeNews(userName), 14500);
+            }
+
             // Climbing extra: a doomed climber and a steady stream of beta
             if (getRelationship().climbing) {
                 // At a LAN party the guys do the talking, climbing advice included
@@ -1178,7 +1239,7 @@
                 const party = import('./lan.js');
                 setTimeout(() => party.then(m => m.startLan({
                     name: userName, audio, quiet: showBoxingDay,
-                    more: getRelationship().climbing ? BETA_SPRAY.slice(0, 8) : []
+                    more: [...(who.climbing ? BETA_SPRAY.slice(0, 8) : []), ...(who.former ? OFFICE_NEWS.slice(0, 8) : [])]
                 })).catch(error => console.log('The LAN party did not load:', error)), 12600);
             }
 
@@ -1640,6 +1701,81 @@
             }, startMs + 1800 + 14 * 180);
         }
 
+        // ===== New Year's: counts down to midnight on the viewer's own clock =====
+        function startMidnight() {
+            const now = new Date();
+            if (now.getMonth() !== 11 || now.getDate() !== 31) return; // any other day: nothing to count
+            const year = now.getFullYear() + 1, midnight = new Date(year, 0, 1);
+            const el = document.createElement('div');
+            el.className = 'midnight';
+            document.body.appendChild(el);
+            const timer = setInterval(() => {
+                const left = Math.ceil((midnight - Date.now()) / 1000);
+                if (left <= 0) {
+                    clearInterval(timer);
+                    if (!el.isConnected) return;
+                    el.textContent = year + '!';
+                    el.classList.add('soon');
+                    startFireworks(25000);
+                    for (let i = 0; i < 4; i++) setTimeout(() => createConfetti(60), i * 1500);
+                    setTimeout(() => el.classList.remove('soon'), 9000);
+                    return;
+                }
+                el.classList.toggle('soon', left <= 10);
+                if (left <= 10) { el.textContent = left; return; }
+                const two = n => String(n).padStart(2, '0'), h = Math.floor(left / 3600);
+                el.textContent = (h ? h + ':' : '') + two(Math.floor(left / 60) % 60) + ':' + two(left % 60);
+                const note = document.createElement('small');
+                note.textContent = `until ${year}`;
+                el.appendChild(note);
+            }, 200);
+        }
+
+        // ===== Former coworkers: news from the old office =====
+        const OFFICE_NEWS = [
+            'Your access has been revoked. My affection has not.',
+            'Nobody knows what your script does. Nobody dares turn it off.',
+            'We split your job between three people. It is going badly.',
+            'Your mug is still here. It\'s my mug now.',
+            '{name} still owns 412 open tickets.',
+            'We took your chair within the hour. It was a good chair.',
+            'I finally fixed that alert you hated. It fired again.',
+            'Just circling back on this friendship.',
+            'The meeting you left to avoid is now twice a week.',
+            'Reason for leaving: "gestures at everything."',
+            'They renamed your team. Then they renamed it back.',
+            'You\'re still in the group chat. That\'s the real org chart.',
+            'I\'ll be your reference if you\'ll be mine.',
+            'Your goodbye cake was the best meeting of the quarter.'
+        ];
+        const OFFICE_NEW_YEAR = [
+            'Per my last email: Happy New Year.',
+            'New year, new reorg.',
+            'My resolution is to also be a former coworker.',
+            'Goals for this year: carried over from last year.',
+            '{name} exceeds expectations. Budget does not allow for a raise.',
+            'Let\'s put time on the calendar. We won\'t. But let\'s.'
+        ];
+
+        function startOfficeNews(name) {
+            const box = document.createElement('div');
+            box.className = 'beta-spray';
+            document.body.appendChild(box);
+            const shuffle = list => [...list].sort(() => Math.random() - 0.5);
+            const lines = shouldShowNewYear()
+                ? [OFFICE_NEW_YEAR[0], ...shuffle([...OFFICE_NEW_YEAR.slice(1), ...OFFICE_NEWS])] : shuffle(OFFICE_NEWS);
+            let i = 0;
+            function next() {
+                box.classList.remove('speaking');
+                setTimeout(() => {
+                    box.textContent = lines[i++ % lines.length].replaceAll('{name}', name);
+                    box.classList.add('speaking');
+                }, 350);
+            }
+            next();
+            setInterval(next, 4300);
+        }
+
         // ===== Climbing friends: unsolicited beta =====
         const BETA_SPRAY = [
             'Have you tried being taller?',
@@ -2073,7 +2209,12 @@
             fireworksFrameId = requestAnimationFrame(() => animateFireworks(ctx, canvas));
         }
 
+        let fireworksEndings = [];
         function startFireworks(durationMs) {
+            // A second show replaces the first, so the first one's ending can't cut it short
+            fireworksEndings.forEach(clearTimeout);
+            clearInterval(fireworksTimer);
+            cancelAnimationFrame(fireworksFrameId);
             const canvas = document.getElementById('fireworksCanvas');
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
@@ -2082,11 +2223,10 @@
             animateFireworks(ctx, canvas);
             fireworksTimer = setInterval(() => launchFirework(ctx, canvas), 500);
 
-            setTimeout(() => clearInterval(fireworksTimer), durationMs);
-            setTimeout(() => {
+            fireworksEndings = [setTimeout(() => clearInterval(fireworksTimer), durationMs), setTimeout(() => {
                 cancelAnimationFrame(fireworksFrameId);
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
-            }, durationMs + 3000);
+            }, durationMs + 3000)];
         }
 
         function createRainbows(count) {
@@ -2094,7 +2234,7 @@
             for (let i = 0; i < count; i++) {
                 const rainbow = document.createElement('div');
                 rainbow.className = 'rainbow-emoji';
-                rainbow.textContent = shouldShowBoxingDay() ? '🎁' : shouldShowChristmas() ? '🎄' : '🌈';
+                rainbow.textContent = shouldShowBoxingDay() ? '🎁' : shouldShowChristmas() ? '🎄' : ['🌈', ...(getRelationship().former ? ['📦'] : []), ...(shouldShowNewYear() ? ['🥂'] : [])].at(-1 - i % (1 + !!getRelationship().former + shouldShowNewYear()));
                 document.body.appendChild(rainbow);
 
                 rainbows.push({
@@ -2138,7 +2278,7 @@
         }
 
         // ===== Builder: pick a name, relationships and occasions =====
-        const OCCASIONS = { birthday: 'Birthday', christmas: 'Christmas', boxingday: 'Boxing Day', primeday: 'Prime Day' };
+        const OCCASIONS = { birthday: 'Birthday', christmas: 'Christmas', boxingday: 'Boxing Day', primeday: 'Prime Day', newyear: 'New Year\'s' };
 
         // What the relationship dropdown lists. New RELATIONSHIPS entries go here too;
         // the "Groups" section fills itself in with every plural.
@@ -2146,7 +2286,7 @@
             'Friends': ['friend', 'bestfriend', 'climbingfriend', 'climbingacquaintance', 'lanfriend', 'acquaintance'],
             'Family': ['mom', 'mum', 'dad', 'parent', 'brother', 'sister', 'sibling', 'son', 'daughter', 'wife', 'husband',
                        'partner', 'cousin', 'aunt', 'uncle', 'niece', 'nephew', 'grandma', 'nana', 'grandpa', 'inlaw'],
-            'Everyone else': ['neighbor', 'coworker', 'boss', 'nemesis'],
+            'Everyone else': ['neighbor', 'coworker', 'formercoworker', 'boss', 'nemesis'],
             'Groups': Object.keys(RELATIONSHIPS).filter(id => RELATIONSHIPS[id].plural)
         };
 
@@ -2154,7 +2294,7 @@
         function urlHasOptions() {
             return [...getParams().keys()].some(key => {
                 const flag = key.toLowerCase();
-                return ['name', 'relation', 'xmas'].includes(flag) || Object.hasOwn(OCCASIONS, flag)
+                return ['name', 'relation', 'xmas', 'newyears', 'nye'].includes(flag) || Object.hasOwn(OCCASIONS, flag)
                     || Object.hasOwn(RELATIONSHIPS, flag) || Object.hasOwn(RELATIONSHIP_ALIASES, flag);
             });
         }
@@ -2240,6 +2380,7 @@
                     : '';
                 document.body.classList.toggle('boxing-day', shouldShowBoxingDay());
                 document.body.classList.toggle('christmas', shouldShowChristmas());
+                document.body.classList.toggle('newyear', shouldShowNewYear());
                 urlInput.value = window.location.href.split(/[?#]/)[0] + builderQuery;
             }
 
